@@ -3837,7 +3837,7 @@ function calcAllTwilight(date, lat, lon){
 // 時刻(小数h) → 明るさレベル 0-7
 // 任意時刻の明るさを返す（日をまたいでも繰り返しサイクル）
 function brightnessAt(h, tw){
-  // 安全寄りの視認性判定：市民薄明の開始までは夜間扱い。
+  // 朝：市民薄明開始まで夜間→日の出まで薄暗い。夕：日の入りから薄暮→市民薄暮終了から夜間。
   // 航海・天文薄明の時刻は計算・表示を維持し、明るさの境界には使用しない。
   if(!tw || [tw.civilRise,tw.sunrise,tw.sunset,tw.civilSet].some(v=>v===null||!Number.isFinite(v))) return 3;
   const hm=((h%24)+24)%24;
@@ -4044,8 +4044,8 @@ function renderRideTwilightEvents(baseTw,startH,endH){
     ['nautRise','🌒','航海薄明','#53639e'],
     ['civilRise','🌅','市民薄明','#a26b17'],
     ['sunrise','☀️','日の出','#d55520'],
-    ['sunset','🌇','日の入り','#c34b22'],
-    ['civilSet','🌆','市民薄暮','#a26b17'],
+    ['sunset','🌇','日没・薄暮開始','#c34b22'],
+    ['civilSet','🌑','薄暮終了・夜間','#a26b17'],
     ['nautSet','🌓','航海薄暮','#53639e'],
     ['astroSet','🌑','天文薄暮','#53639e']
   ];
@@ -4131,7 +4131,7 @@ function drawTimeCanvas(tw,startH,endH,dist,moveSpd){
   const phaseDef=[
     ['astroRise','#8894ed','天文'],['nautRise','#8894ed','航海'],
     ['civilRise','#ffd050','市民'],['sunrise','#f87930','日出'],
-    ['sunset','#f87930','日没'],['civilSet','#ffd050','市民'],
+    ['sunset','#f87930','薄暮始'],['civilSet','#ffd050','夜間始'],
     ['nautSet','#8894ed','航海'],['astroSet','#8894ed','天文']];
   const daysFirst=Math.floor(viewStart/24),daysLast=Math.floor(viewEnd/24);
   for(let day=daysFirst;day<=daysLast;day++){
@@ -4219,8 +4219,8 @@ function drawDistCanvas(tw, startH, endH, dist, moveSpd){
     ['nautRise','rgba(140,160,255,.8)','🌒','航海'],
     ['civilRise','rgba(255,210,80,.9)','🌅','市民'],
     ['sunrise','rgba(255,120,60,.98)','☀️','日出'],
-    ['sunset','rgba(255,120,60,.98)','🌇','日没'],
-    ['civilSet','rgba(255,210,80,.9)','🌆','市民'],
+    ['sunset','rgba(255,120,60,.98)','🌇','薄暮始'],
+    ['civilSet','rgba(255,210,80,.9)','🌑','夜間始'],
     ['nautSet','rgba(140,160,255,.8)','🌓','航海'],
     ['astroSet','rgba(120,140,255,.7)','🌑','天文']
   ];
