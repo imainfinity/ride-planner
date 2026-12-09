@@ -3892,6 +3892,36 @@ function renderDaylight(){
   const date=new Date(dateEl.value+'T12:00:00');
   const tw=calcAllTwilight(date, userLat, userLon);
 
+  // v9.32: 未作成コースに架空の50km/24時間を割り当てない。
+  // 距離入力の初期値、MCPの初期時刻はルート成立を意味しない。
+  const hasActualCourse=Boolean(window._routeData && Number(window._routeData.distKm)>0 &&
+    typeof lastRoutePath!=='undefined' && lastRoutePath && lastRoutePath.length>=2);
+  const rideToolbar=document.getElementById('dl-view-toolbar');
+  const rideTimeWrap=document.getElementById('dl-time-wrap');
+  const rideTip=document.getElementById('dl-time-tooltip');
+  if(!hasActualCourse){
+    // 選択日の日照情報だけを示す。ライド開始/ゴール/走行距離は表示しない。
+    renderRideTwilightEvents(tw,0,24);
+    if(rideToolbar)rideToolbar.style.display='none';
+    if(rideTimeWrap)rideTimeWrap.style.display='none';
+    if(rideTip){rideTip.style.display='none';rideTip.textContent='';}
+    const mobileReadout=document.getElementById('dl-mobile-time-readout');
+    if(mobileReadout)mobileReadout.textContent='コース未作成';
+    const row=document.getElementById('dl-timeline-row');
+    if(row){
+      const n=document.createElement('div');
+      n.id='dl-no-route-note';
+      n.textContent='コース未作成｜選択日の薄明・日出・日没時刻を表示中';
+      n.style.cssText='font-size:10px;color:var(--text2);padding:5px 3px 2px;';
+      row.prepend(n);
+    }
+    window._dlHoverData=null;
+    try{clearDaylightRouteLines();}catch(e){}
+    return;
+  }
+  if(rideToolbar)rideToolbar.style.display='flex';
+  if(rideTimeWrap)rideTimeWrap.style.display='block';
+
   // v9.30: 時刻軸と同じ実際の行程範囲で薄明イベントを生成する。
   // 従来の当日固定8個は複数日のライドで日の出を欠落させるため廃止。
 
