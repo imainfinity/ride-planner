@@ -3919,6 +3919,7 @@ function renderDaylight(){
     try{clearDaylightRouteLines();}catch(e){}
     return;
   }
+  document.getElementById('dl-no-route-note')?.remove();
   if(rideToolbar)rideToolbar.style.display='flex';
   if(rideTimeWrap)rideTimeWrap.style.display='block';
 
@@ -3932,24 +3933,27 @@ function renderDaylight(){
   const _sm=hasMcp?mcp.startM:(dialState.start.m??0);
   const startH=_sh+_sm/60;
 
-  // GOAL固定・予想到着ともにMCPの値を優先。日跨ぎはオフセットで保持。
+  // The elapsed duration is authoritative for a calculated route. A GOAL dial
+  // only shows HH:mm; wrapping it loses whole days on 24h+ rides.
+  const displayedDuration=document.getElementById('mcp-total')?.textContent?.trim()||'';
+  const matchedDuration=displayedDuration.match(/^(\d+)\s*:\s*(\d{1,2})$/);
+  const elapsedMinutes=matchedDuration?(Number(matchedDuration[1])*60+Number(matchedDuration[2])):
+    Number(window._lastTotalMins);
+  const mode=localStorage.getItem('rpp_time_mode')||'start-first';
   let endH;
-  if(hasMcp && Number.isFinite(mcp.endH) && Number.isFinite(mcp.endM)){
+  if(Number.isFinite(elapsedMinutes)&&elapsedMinutes>0){
+    if(mode==='goal-first'&&hasMcp&&Number.isFinite(mcp.endH)&&Number.isFinite(mcp.endM)){
+      // For goal-anchored rides, place the start on the appropriate preceding day.
+      const goalClock=mcp.endH+mcp.endM/60;
+      const requiredDays=Math.max(0,Math.ceil((elapsedMinutes/60-startH+goalClock)/24));
+      endH=goalClock+requiredDays*24;
+      if(Math.abs((endH-startH)-elapsedMinutes/60)>1/60){endH=startH+elapsedMinutes/60;}
+    }else endH=startH+elapsedMinutes/60;
+  }else if(hasMcp&&Number.isFinite(mcp.endH)&&Number.isFinite(mcp.endM)){
     endH=mcp.endH+mcp.endM/60;
-    if(endH<=startH)endH+=24;
+    while(endH<=startH)endH+=24;
     if(Number.isFinite(mcp.endDayOffset)&&mcp.endDayOffset>1)endH+=24*(mcp.endDayOffset-1);
-  }else if(hasMcp && Number.isFinite(window._mcpPredEndH)){
-    endH=window._mcpPredEndH+(window._mcpPredEndM||0)/60;
-    if(endH<=startH)endH+=24;
-    if(Number.isFinite(mcp.endDayOffset)&&mcp.endDayOffset>1)endH+=24*(mcp.endDayOffset-1);
-  }else if(dialState.end.h!==null){
-    endH=dialState.end.h+dialState.end.m/60;
-    if(endH<=startH)endH+=24;
-  }else if(window._calcResult){
-    endH=startH+(window._lastTotalMins||120)/60;
-  }else{
-    endH=startH+2;
-  }
+  }else endH=startH+2;
 
   const rd=window._routeData;
   const dist=rd&&rd.distKm>0?rd.distKm:(+document.getElementById('r-dist').value||50);
@@ -6904,52 +6908,52 @@ function syncDaylightRouteColors(){
     if(_daylightRouteLines.length)clearDaylightRouteLines();
     return;
   }
-  const info=window._dlHoverData, idx=ensureRouteDistanceIndex();
+  const info=window._dlHoverData,idx=ensureRouteDistanceIndex();
   if(!(idx.totalM>0))return;
   const dateValue=document.getElementById('dl-date')?.value||'';
   const key=[dateValue,userLat,userLon,info.startH,info.endH,
     lastRoutePath.length,idx.totalM,linkedLapCount()].join('|');
   if(key===_daylightRouteKey&&_daylightRoutePathRef===lastRoutePath&&_daylightRouteLines.length)return;
   clearDaylightRouteLines();
-  const total=idx.totalM;
-  // 時間帯の境界を正確に反映するため距離を小区間へ分割。
-  // 同一路線を複数周する場合、地図の色は第1周の通過予定時刻で表示。
-  const count=Math.max(24,Math.min(180,Math.ceil(total/240)));
-  const laps=linkedLapCount();
-  const nextDate=new Date(dateValue+'T12:00:00');
-  const twCache=new Map();
-  const twForHour=(h)=>{
-    const day=Math.floor(h/24);
+  const total=idx.totalM,laps=linkedLapCount(),base=new Date(dateValue+'T12:00:00');
+  const cache=new Map();
+  function twForHour(hour){
+    const day=Math.floor(hour/24);
     if(day===0)return info.tw;
-    if(!twCache.has(day)){
-      const d=new Date(nextDate);d.setDate(d.getDate()+day);
-      twCache.set(day,calcAllTwilight(d,userLat,userLon));
+    if(!cache.has(day)){const d=new Date(base);d.setDate(d.getDate()+day);cache.set(day,calcAllTwilight(d,userLat,userLon));}
+    return cache.get(day);
+  }
+  function colorAt(m){
+    const hour=info.startH+(info.endH-info.startH)*(m/total)/Math.max(1,laps);
+    return daylightRouteColor(brightnessAt(hour,twForHour(hour)));
+  }
+  // IMPORTANT: preserve every vertex of the actual Google route. Never connect
+  // sampled points by kilometre-long chords when displaying multistop courses.
+  const runs=[];let current=null;
+  function pushSegment(a,b,color){
+    if(current&&current.color===color){current.path.push(b);return;}
+    current={color,path:[a,b]};runs.push(current);
+  }
+  const spherical=google.maps.geometry.spherical;
+  for(let i=1;i<lastRoutePath.length;i++){
+    const p0=lastRoutePath[i-1],p1=lastRoutePath[i];
+    const d0=idx.cum[i-1],d1=idx.cum[i],length=d1-d0;
+    if(!(length>0))continue;
+    // Subdivide *within each real geometry edge*, keeping its full shape.
+    // Max segment length 150m makes twilight boundaries accurate even on long rides.
+    const steps=Math.max(1,Math.ceil(length/150));
+    for(let j=0;j<steps;j++){
+      const a=j/steps,b=(j+1)/steps;
+      const q0=j===0?p0:spherical.interpolate(p0,p1,a);
+      const q1=j===steps-1?p1:spherical.interpolate(p0,p1,b);
+      pushSegment(q0,q1,colorAt(d0+length*(a+b)/2));
     }
-    return twCache.get(day);
-  };
-  const runs=[];
-  let previous=null;
-  for(let i=0;i<count;i++){
-    const a=i/count,b=(i+1)/count,mid=(a+b)/2;
-    const hour=info.startH+(info.endH-info.startH)*mid/Math.max(1,laps);
-    const lv=brightnessAt(hour,twForHour(hour));
-    const color=daylightRouteColor(lv);
-    const p1=routePointAtDistanceRatio(a),p2=routePointAtDistanceRatio(b);
-    if(!p1||!p2)continue;
-    if(previous&&previous.color===color){previous.path.push(p2);continue;}
-    previous={color,path:[p1,p2]};
-    runs.push(previous);
   }
   for(const run of runs){
-    const {color,path}=run;
-    // 白い縁取りで夜間の濃紺線も地図上で判別できるようにする。
-    const outline=new google.maps.Polyline({map:gmap,path,
-      strokeColor:'#ffffff',strokeOpacity:.9,strokeWeight:8,clickable:false,zIndex:419});
-    const line=new google.maps.Polyline({map:gmap,path,
-      strokeColor:color,strokeOpacity:1,strokeWeight:5,clickable:false,zIndex:420});
+    const outline=new google.maps.Polyline({map:gmap,path:run.path,strokeColor:'#ffffff',strokeOpacity:.95,strokeWeight:8,clickable:false,zIndex:419,geodesic:false});
+    const line=new google.maps.Polyline({map:gmap,path:run.path,strokeColor:run.color,strokeOpacity:1,strokeWeight:5,clickable:false,zIndex:420,geodesic:false});
     _daylightRouteLines.push(outline,line);
   }
-  // 既存ルートの矢印と操作・編集処理は残したまま、赤い実線だけ抑制。
   window._mergedPolyline.setOptions({strokeOpacity:0,icons:courseDirectionIcons().map(x=>({
     ...x,icon:{...x.icon,strokeColor:'#26364b'}
   }))});
@@ -14774,6 +14778,27 @@ body.map-focus-mode.sp-mode:not(.pc-mode) #map-stage #fs-mini-panel{
 })();
 </script>
 
+<!-- v9.33-LR: preserve multi-day offset on clock sync -->
+<script>
+(function(){
+  const original=window.rppSyncClockDisplays;
+  if(typeof original!=='function')return;
+  window.rppSyncClockDisplays=function(){
+    const result=original.apply(this,arguments);
+    const label=document.getElementById('mcp-total')?.textContent||'';
+    const match=label.match(/(\d+)\s*:\s*(\d{1,2})/);
+    const mins=match?Number(match[1])*60+Number(match[2]):Number(window._lastTotalMins);
+    if(typeof mcp!=='undefined'&&Number.isFinite(mins)&&mins>0){
+      const sh=(Number(mcp.startH)||0)*60+(Number(mcp.startM)||0);
+      mcp.endDayOffset=Math.max(0,Math.floor((sh+mins)/1440));
+      const badge=document.getElementById('mcp-end-day-badge');
+      if(badge){badge.textContent=mcp.endDayOffset?('+'+mcp.endDayOffset+'日'):'';badge.classList.toggle('on',mcp.endDayOffset>0);}
+    }
+    try{if(typeof renderDaylight==='function')renderDaylight();}catch(e){console.warn('long ride daylight',e);}
+    return result;
+  };
+})();
+</script>
 <!-- v9.41: PC single-row toolbar and run-only pace presentation. v9.39 clock engine untouched. -->
 <style id="rpp-v941-pc-and-pace">
 @media(min-width:769px){
