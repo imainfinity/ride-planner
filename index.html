@@ -3836,35 +3836,30 @@ function calcAllTwilight(date, lat, lon){
 // 時刻(小数h) → 明るさレベル 0-7
 // 任意時刻の明るさを返す（日をまたいでも繰り返しサイクル）
 function brightnessAt(h, tw){
-  if(!tw||!tw.astroRise||!tw.astroSet) return 4;
-  // 24h単位で正規化（翌日以降はmod 24で判定）
+  // 安全寄りの視認性判定：市民薄明の開始までは夜間扱い。
+  // 航海・天文薄明の時刻は計算・表示を維持し、明るさの境界には使用しない。
+  if(!tw || [tw.civilRise,tw.sunrise,tw.sunset,tw.civilSet].some(v=>v===null||!Number.isFinite(v))) return 3;
   const hm=((h%24)+24)%24;
-  const ar=tw.astroRise, nr=tw.nautRise, cr=tw.civilRise, sr=tw.sunrise;
-  const ss=tw.sunset,    cs=tw.civilSet, ns=tw.nautSet,   as=tw.astroSet;
-  if(hm>=sr && hm<=ss) return 7; // 昼
-  if(hm>=cr && hm< sr) return 6; // 市民薄明（朝）
-  if(hm> ss && hm<=cs) return 6; // 市民薄暮
-  if(hm>=nr && hm< cr) return 5; // 航海薄明（朝）
-  if(hm> cs && hm<=ns) return 5; // 航海薄暮
-  if(hm>=ar && hm< nr) return 4; // 天文薄明（朝）
-  if(hm> ns && hm<=as) return 4; // 天文薄暮
-  return 3; // 夜
+  if(hm>=tw.sunrise && hm<=tw.sunset) return 7;
+  if((hm>=tw.civilRise && hm<tw.sunrise) ||
+     (hm>tw.sunset && hm<=tw.civilSet)) return 6;
+  return 3;
 }
 
-// 明るさ → グラデーション色
+// 日照バー・地図上の時間帯別ルートで共通利用する色。
 function brightnessColor(lv, alpha=1){
-  const cols=[
-    [5,5,25],     // 0: 使わず
-    [5,5,25],     // 1: 使わず
-    [5,5,25],     // 2: 使わず
-    [8,12,40],    // 3: 夜
-    [30,40,80],   // 4: 天文薄明
-    [80,100,160], // 5: 航海薄明
-    [200,160,80], // 6: 市民薄明/薄暮
-    [255,220,100],// 7: 昼
-  ];
+  const cols={
+    3:[7,12,30],    // 夜間：航海薄明・天文薄明も暗いまま
+    6:[200,160,80], // 市民薄明・市民薄暮：薄暗い
+    7:[255,220,100] // 日の出〜日の入り：昼間
+  };
   const c=cols[lv]||cols[3];
   return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+}
+
+// 地図での判読性を確保しながら日照バーと色相を合わせる。
+function daylightRouteColor(lv){
+  return lv===7?'#ffdc64':lv===6?'#c8a050':'#233259';
 }
 
 function hToHHMM(h){
@@ -3960,6 +3955,7 @@ function renderDaylight(){
 
   // ホバー用データ保存
   window._dlHoverData={tw,startH,endH,dist,moveSpd,phases};
+  try{syncDaylightRouteColors();}catch(e){console.warn("日照ルート同期",e);}
 
   // 時刻Canvasにマウス／タッチ共通の位置表示を設定
   const tc=document.getElementById('dl-time-canvas');
@@ -4029,10 +4025,9 @@ function onTimeCanvasHover(e){
   const tw=d.tw;
   const td2=window._twDay2||tw;
   let status='☀️';
-  if(hMod<(h>=24?td2:tw).astroRise%24||hMod>(h>=24?td2:tw).astroSet%24) status='🌑';
-  else if(hMod<(h>=24?td2:tw).nautRise%24||hMod>(h>=24?td2:tw).nautSet%24) status='🌒';
-  else if(hMod<(h>=24?td2:tw).civilRise%24||hMod>(h>=24?td2:tw).civilSet%24) status='🌅';
-  else if(hMod>(h>=24?td2:tw).sunset%24) status='🌆';
+  const twAtHour=h>=24?td2:tw;
+  const daylightLv=brightnessAt(hMod,twAtHour);
+  status=daylightLv===3?'🌑':daylightLv===6?(hMod<twAtHour.sunrise?'🌅':'🌆'):'☀️';
 
   const dayOffset=Math.floor(h/24);
   const dayLabel=dayOffset>0?` +${dayOffset}日`:dayOffset<0?` ${Math.abs(dayOffset)}日前`:'';
@@ -4181,8 +4176,8 @@ function drawTimeCanvas(tw, startH, endH, dist, moveSpd){
   if(isBrevet){
     ctx.font='700 11px Helvetica Neue,Arial,sans-serif';
     for(let d=0;d<=1;d++){
-      const nightStart=d*24+tw.astroSet;
-      const nightEnd  =d*24+24+tw.astroRise;
+      const nightStart=d*24+tw.civilSet;
+      const nightEnd  =d*24+24+tw.civilRise;
       if(nightStart>viewEnd||nightEnd<viewStart) continue;
       const nx=xOf(Math.max(nightStart,viewStart));
       const nw=xOf(Math.min(nightEnd,viewEnd))-nx;
@@ -6686,6 +6681,7 @@ function mergeAndProcessRoutes(results,routeRequestId){
     clickable:false,
     zIndex:420
   });
+  try{syncDaylightRouteColors();}catch(e){}
 
   // 複数区間を結合した現在の描画方式にも、区間ごとの編集領域を付与する。
   if(isRouteLocked()) clearRouteEditOverlays();
@@ -6859,6 +6855,81 @@ function ensureRouteDistanceIndex(){
     window._routeDistanceIndex=idx;
   }
   return window._routeDistanceIndex;
+}
+/* ── v9.28 日照バー連動コース：時間帯別に区間を着色 ── */
+let _daylightRouteLines=[];
+let _daylightRouteKey='';
+let _daylightRoutePathRef=null;
+function clearDaylightRouteLines(){
+  _daylightRouteLines.forEach(line=>{try{line.setMap(null);}catch(e){}});
+  _daylightRouteLines=[];
+  _daylightRouteKey='';
+  _daylightRoutePathRef=null;
+  try{if(window._mergedPolyline)window._mergedPolyline.setOptions({strokeOpacity:.88,icons:courseDirectionIcons()});}catch(e){}
+}
+function daylightRouteIsActive(){
+  const panel=document.getElementById('daylight-panel');
+  if(!panel) return false;
+  // PCは設定欄に日照バーが常設。スマホは日照パネル展開中だけ着色。
+  return document.body.classList.contains('pc-mode') || panel.classList.contains('mobile-overlay-expanded');
+}
+function syncDaylightRouteColors(){
+  if(typeof google==='undefined'||!google.maps||!gmap||!lastRoutePath||lastRoutePath.length<2||
+     !window._mergedPolyline||!window._dlHoverData||!daylightRouteIsActive()){
+    if(_daylightRouteLines.length)clearDaylightRouteLines();
+    return;
+  }
+  const info=window._dlHoverData, idx=ensureRouteDistanceIndex();
+  if(!(idx.totalM>0))return;
+  const dateValue=document.getElementById('dl-date')?.value||'';
+  const key=[dateValue,userLat,userLon,info.startH,info.endH,
+    lastRoutePath.length,idx.totalM,linkedLapCount()].join('|');
+  if(key===_daylightRouteKey&&_daylightRoutePathRef===lastRoutePath&&_daylightRouteLines.length)return;
+  clearDaylightRouteLines();
+  const total=idx.totalM;
+  // 時間帯の境界を正確に反映するため距離を小区間へ分割。
+  // 同一路線を複数周する場合、地図の色は第1周の通過予定時刻で表示。
+  const count=Math.max(24,Math.min(180,Math.ceil(total/240)));
+  const laps=linkedLapCount();
+  const nextDate=new Date(dateValue+'T12:00:00');
+  const twCache=new Map();
+  const twForHour=(h)=>{
+    const day=Math.floor(h/24);
+    if(day===0)return info.tw;
+    if(!twCache.has(day)){
+      const d=new Date(nextDate);d.setDate(d.getDate()+day);
+      twCache.set(day,calcAllTwilight(d,userLat,userLon));
+    }
+    return twCache.get(day);
+  };
+  const runs=[];
+  let previous=null;
+  for(let i=0;i<count;i++){
+    const a=i/count,b=(i+1)/count,mid=(a+b)/2;
+    const hour=info.startH+(info.endH-info.startH)*mid/Math.max(1,laps);
+    const lv=brightnessAt(hour,twForHour(hour));
+    const color=daylightRouteColor(lv);
+    const p1=routePointAtDistanceRatio(a),p2=routePointAtDistanceRatio(b);
+    if(!p1||!p2)continue;
+    if(previous&&previous.color===color){previous.path.push(p2);continue;}
+    previous={color,path:[p1,p2]};
+    runs.push(previous);
+  }
+  for(const run of runs){
+    const {color,path}=run;
+    // 白い縁取りで夜間の濃紺線も地図上で判別できるようにする。
+    const outline=new google.maps.Polyline({map:gmap,path,
+      strokeColor:'#ffffff',strokeOpacity:.9,strokeWeight:8,clickable:false,zIndex:419});
+    const line=new google.maps.Polyline({map:gmap,path,
+      strokeColor:color,strokeOpacity:1,strokeWeight:5,clickable:false,zIndex:420});
+    _daylightRouteLines.push(outline,line);
+  }
+  // 既存ルートの矢印と操作・編集処理は残したまま、赤い実線だけ抑制。
+  window._mergedPolyline.setOptions({strokeOpacity:0,icons:courseDirectionIcons().map(x=>({
+    ...x,icon:{...x.icon,strokeColor:'#26364b'}
+  }))});
+  _daylightRouteKey=key;
+  _daylightRoutePathRef=lastRoutePath;
 }
 function routePointAtDistanceRatio(ratio){
   const idx=ensureRouteDistanceIndex();
@@ -8375,6 +8446,7 @@ function importGPXText(txt, filename){
     path, strokeColor:'#e24b4a', strokeWeight:4, strokeOpacity:0.88, map:gmap,
     icons:courseDirectionIcons(),clickable:false, zIndex:420
   });
+  try{syncDaylightRouteColors();}catch(e){}
 
   // 編集用マーカーだけ最大21点。GPX本体の形状・距離計算は全点を使用。
   const markerPts=_sampleArray(pts,21);
@@ -13988,6 +14060,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
    belev.setAttribute('aria-expanded',String(e));
    belev.setAttribute('aria-disabled',String(!profileAvailable()));
    queuePosition();
+   try{syncDaylightRouteColors();}catch(err){}
  }
  function close(){active=null;drag=null;sync()}
  function toggle(which){
