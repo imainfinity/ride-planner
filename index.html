@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.29 DAYLIGHT FIT + NEXT DAY</title>
+<title>RIDE & RUN Planner v9.30 DAYLIGHT FIT + NEXT DAY</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -789,7 +789,7 @@ body.sp-mode .terrain-detail-cell strong{font-size:12px}
 @media(max-width:370px){body.sp-mode #time-selector-bar .modebt{font-size:9px!important}body.sp-mode #locked-course-panel>.locked-metric .locked-value{font-size:11px!important}body.sp-mode #lap-control .lap-top-select{display:none!important}}
 
 
-/* v9.29 24-hour clock visibility and MCP scope repair */
+/* v9.30 24-hour clock visibility and MCP scope repair */
 .time-chip .clock-launch{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:58px!important;min-height:30px!important;color:#2563eb!important;background:rgba(37,99,235,.10)!important;border:1px solid rgba(37,99,235,.38)!important;border-radius:8px!important;font-size:10px!important;white-space:nowrap!important}
 /* v9.28 24-hour tactile clock */
 .clock-launch{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:3px 5px;border-radius:7px;letter-spacing:.05em}
@@ -3892,36 +3892,8 @@ function renderDaylight(){
   const date=new Date(dateEl.value+'T12:00:00');
   const tw=calcAllTwilight(date, userLat, userLon);
 
-  // ── 1行タイムライン（全8アイコン・日の出日の入り中央固定） ──
-  const phases=[
-    {key:'astroRise', icon:'🌑', label:'天文薄明', sub:'夜明けの始まり',  h:tw.astroRise,  sz:14, col:'#4a4a8a', main:false},
-    {key:'nautRise',  icon:'🌒', label:'航海薄明', sub:'水平線が見える',  h:tw.nautRise,   sz:17, col:'#5a6aaa', main:false},
-    {key:'civilRise', icon:'🌅', label:'市民薄明', sub:'屋外活動可能',    h:tw.civilRise,  sz:21, col:'#e8a030', main:false},
-    {key:'sunrise',   icon:'☀️', label:'日の出',   sub:'',               h:tw.sunrise,    sz:32, col:'#f05020', main:true},
-    {key:'sunset',    icon:'🌇', label:'日の入り', sub:'',               h:tw.sunset,     sz:32, col:'#d04010', main:true},
-    {key:'civilSet',  icon:'🌆', label:'市民薄暮', sub:'光が残る',        h:tw.civilSet,   sz:21, col:'#e8a030', main:false},
-    {key:'nautSet',   icon:'🌓', label:'航海薄暮', sub:'星が見え始める',  h:tw.nautSet,    sz:17, col:'#5a6aaa', main:false},
-    {key:'astroSet',  icon:'🌑', label:'天文薄暮', sub:'完全な夜',        h:tw.astroSet,   sz:14, col:'#4a4a8a', main:false},
-  ];
-
-  // ── アイコン8個 絶対固定・grid均等割り ──
-  const row=document.getElementById('dl-timeline-row');
-  row.style.cssText='display:grid;grid-template-columns:repeat(8,1fr);width:100%;gap:0;max-width:100%';
-
-  row.innerHTML=phases.map((p,i)=>`
-    <div class="twi-cell" id="twi-${p.key}" data-h="${p.h||''}"
-         style="display:flex;flex-direction:column;align-items:center;overflow:hidden;
-                padding:1px 1px 2px;border-radius:4px;position:relative;
-                transition:background .3s,transform .2s;">
-      <div style="font-size:${Math.round(p.sz*0.75)}px;line-height:1;margin-bottom:1px;flex-shrink:0">${p.icon}</div>
-      <div style="font-size:${p.main?8:6.5}px;font-weight:${p.main?700:600};color:${p.col};text-align:center;line-height:1.1;margin-bottom:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.label}</div>
-      <div style="display:none">${p.sub||'\u00a0'}</div>
-      <div class="twi-time" style="font-size:${p.main?9.5:8}px;font-weight:${p.main?700:500};font-variant-numeric:tabular-nums;color:var(--text)">${hToHHMM(p.h)}</div>
-      ${i<phases.length-1?`<div style="position:absolute;right:0;top:25%;bottom:25%;width:0.5px;background:var(--border)"></div>`:''}
-    </div>
-  `).join('');
-
-  _lastTwPhases=phases;
+  // v9.30: 時刻軸と同じ実際の行程範囲で薄明イベントを生成する。
+  // 従来の当日固定8個は複数日のライドで日の出を欠落させるため廃止。
 
   // ② ライド情報をdialStateと_calcResultから直接取得（DOMに依存しない）
   // 出発・到着は上部MCPを唯一の時刻基準とする。
@@ -3954,10 +3926,11 @@ function renderDaylight(){
   const totalH=endH-startH;
   const moveSpd=totalH>0?dist/totalH:25;
 
+  renderRideTwilightEvents(tw,startH,endH);
   drawTimeCanvas(tw,startH,endH,dist,moveSpd);
 
   // ホバー用データ保存
-  window._dlHoverData={tw,startH,endH,dist,moveSpd,phases};
+  window._dlHoverData={tw,startH,endH,dist,moveSpd,phases:_lastTwPhases};
   try{syncDaylightRouteColors();}catch(e){console.warn("日照ルート同期",e);}
 
   // 時刻Canvasにマウス／タッチ共通の位置表示を設定
@@ -4059,6 +4032,48 @@ function onTimeCanvasHover(e){
   if(mobileReadout)mobileReadout.textContent=tip.textContent;
 }
 
+
+/* v9.30: 出発から到着まで、日数制限なしの日照イベント一覧。 */
+function renderRideTwilightEvents(baseTw,startH,endH){
+  const row=document.getElementById('dl-timeline-row');
+  if(!row)return;
+  const dateEl=document.getElementById('dl-date');
+  const baseDate=dateEl?.value?new Date(dateEl.value+'T12:00:00'):null;
+  const defs=[
+    ['astroRise','🌑','天文薄明','#53639e'],
+    ['nautRise','🌒','航海薄明','#53639e'],
+    ['civilRise','🌅','市民薄明','#a26b17'],
+    ['sunrise','☀️','日の出','#d55520'],
+    ['sunset','🌇','日の入り','#c34b22'],
+    ['civilSet','🌆','市民薄暮','#a26b17'],
+    ['nautSet','🌓','航海薄暮','#53639e'],
+    ['astroSet','🌑','天文薄暮','#53639e']
+  ];
+  _lastTwPhases=[];
+  const groups=[];
+  const firstDay=Math.floor(startH/24),lastDay=Math.floor(endH/24);
+  for(let day=firstDay;day<=lastDay;day++){
+    const tw=daylightTwAtAbsoluteHour(day*24+12,baseTw);
+    const events=[];
+    for(const [key,icon,label,col] of defs){
+      const hour=tw?.[key];
+      if(!Number.isFinite(hour))continue;
+      const absolute=24*day+hour;
+      if(absolute<startH-0.00001||absolute>endH+0.00001)continue;
+      const id=`twi-${day}-${key}`;
+      const event={key:id,h:absolute,col};
+      _lastTwPhases.push(event);
+      events.push(`<div class="twi-cell" id="${id}" title="${label} ${hToHHMM(absolute)}" style="min-width:0;text-align:center;padding:3px 1px;border-radius:5px;transition:background .15s"><div style="font-size:15px;line-height:1.2">${icon}</div><div style="font-size:9px;font-weight:700;color:${col};white-space:nowrap">${label}</div><div class="twi-time" style="font-size:10px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums">${hToHHMM(absolute)}</div></div>`);
+    }
+    if(!events.length)continue;
+    let dateLabel=day===0?'当日':day===1?'翌日':`+${day}日`;
+    if(baseDate){const d=new Date(baseDate);d.setDate(d.getDate()+day);dateLabel+=` ${d.getMonth()+1}/${d.getDate()}`;}
+    groups.push(`<div class="dl-day-group"><div class="dl-day-title">${dateLabel}</div><div class="dl-day-events" style="grid-template-columns:repeat(${Math.max(1,Math.min(8,events.length))},minmax(0,1fr))">${events.join('')}</div></div>`);
+  }
+  row.style.cssText='display:flex;flex-direction:column;width:100%;gap:4px;max-width:100%';
+  row.innerHTML=groups.join('')||'<div class="dl-day-title">この時間帯に薄明イベントはありません</div>';
+}
+
 let _dlDetailExpanded=false;
 function toggleDaylightDetail(){
   _dlDetailExpanded=!_dlDetailExpanded;
@@ -4127,6 +4142,12 @@ function drawTimeCanvas(tw,startH,endH,dist,moveSpd){
       const x=xOf(hour);
       ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,3]);
       ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,BAR);ctx.stroke();ctx.setLineDash([]);
+      // 縮小表示でも各日の「日の出」を視認できるよう太陽マークを描く。
+      if(!_dlDetailExpanded && key==='sunrise'){
+        ctx.font='13px Arial,sans-serif';ctx.textAlign='center';
+        const markerX=Math.max(11,Math.min(W-11,x));
+        ctx.fillText('☀️',markerX,15);
+      }
       // 詳細表示では翌日分の薄明時刻も含めて表示する。
       if(_dlDetailExpanded){
         ctx.font='700 9px Arial,sans-serif';ctx.textAlign='center';
@@ -4186,42 +4207,31 @@ function drawDistCanvas(tw, startH, endH, dist, moveSpd){
   const BAR=H*0.6;
   const dk=matchMedia('(prefers-color-scheme:dark)').matches;
 
-  // 背景グラデーション（翌日対応）
-  const td2=window._twDay2||tw;
+  // 背景と薄明線は日付をまたいでも出発〜到着まで毎日生成する。
   for(let px=0;px<W;px++){
-    const km=px/W*dist;
-    const h=startH+km/dist*totalH;
-    const hMod=((h%24)+24)%24;
-    const twUsed=(h>=24)?td2:tw;
-    const lv=brightnessAt(hMod,twUsed);
-    ctx.fillStyle=brightnessColor(lv,1);
+    const h=startH+(px/W)*totalH;
+    ctx.fillStyle=brightnessColor(brightnessAt(h,daylightTwAtAbsoluteHour(h,tw)),1);
     ctx.fillRect(px,0,1,BAR);
   }
-
-  // 薄明ライン（当日 + 翌日対応）
-  const twAllLines=[
-    {h:tw.astroRise,c:'rgba(120,140,255,.7)',i:'🌑',l:'天文'},
-    {h:tw.nautRise, c:'rgba(140,160,255,.8)',i:'🌒',l:'航海'},
-    {h:tw.civilRise,c:'rgba(255,210,80,.9)', i:'🌅',l:'市民'},
-    {h:tw.sunrise,  c:'rgba(255,120,60,.98)',i:'☀️',l:'日出'},
-    {h:tw.sunset,   c:'rgba(255,120,60,.98)',i:'🌇',l:'日没'},
-    {h:tw.civilSet, c:'rgba(255,210,80,.9)', i:'🌆',l:'市民'},
-    {h:tw.nautSet,  c:'rgba(140,160,255,.8)',i:'🌓',l:'航海'},
-    {h:tw.astroSet, c:'rgba(120,140,255,.7)',i:'🌑',l:'天文'},
+  const twAllLines=[];
+  const phaseDefs=[
+    ['astroRise','rgba(120,140,255,.7)','🌑','天文'],
+    ['nautRise','rgba(140,160,255,.8)','🌒','航海'],
+    ['civilRise','rgba(255,210,80,.9)','🌅','市民'],
+    ['sunrise','rgba(255,120,60,.98)','☀️','日出'],
+    ['sunset','rgba(255,120,60,.98)','🌇','日没'],
+    ['civilSet','rgba(255,210,80,.9)','🌆','市民'],
+    ['nautSet','rgba(140,160,255,.8)','🌓','航海'],
+    ['astroSet','rgba(120,140,255,.7)','🌑','天文']
   ];
-  // 翌日分を追加（+24h）
-  if(endH>24){
-    const td2=window._twDay2||tw;
-    [
-      {h:td2.astroRise+24,c:'rgba(120,140,255,.7)',i:'🌑',l:'天文↑'},
-      {h:td2.nautRise+24, c:'rgba(140,160,255,.8)',i:'🌒',l:'航海↑'},
-      {h:td2.civilRise+24,c:'rgba(255,210,80,.9)', i:'🌅',l:'市民↑'},
-      {h:td2.sunrise+24,  c:'rgba(255,120,60,.98)',i:'☀️',l:'日出↑'},
-      {h:td2.sunset+24,   c:'rgba(255,120,60,.98)',i:'🌇',l:'日没↑'},
-      {h:td2.civilSet+24, c:'rgba(255,210,80,.9)', i:'🌆',l:'市民↓'},
-      {h:td2.nautSet+24,  c:'rgba(140,160,255,.8)',i:'🌓',l:'航海↓'},
-      {h:td2.astroSet+24, c:'rgba(120,140,255,.7)',i:'🌑',l:'天文↓'},
-    ].forEach(tl=>twAllLines.push(tl));
+  for(let day=Math.floor(startH/24);day<=Math.floor(endH/24);day++){
+    const dayTw=daylightTwAtAbsoluteHour(day*24+12,tw);
+    for(const [key,c,i,l] of phaseDefs){
+      const v=dayTw?.[key];
+      if(!Number.isFinite(v))continue;
+      const h=day*24+v;
+      if(h>=startH && h<=endH)twAllLines.push({h,c,i,l:l+(day>0?' +'+day:'')});
+    }
   }
 
   // 距離に応じてラベル表示密度を調整
@@ -9261,7 +9271,7 @@ function onTimeCanvasScroll(el,evt){
 
   // 各アイコンセルをハイライト（現在表示中の時刻を通過済みならアクティブ）
   _lastTwPhases.forEach(p=>{
-    const cell=document.getElementById('twi-'+p.key);
+    const cell=document.getElementById(p.key);
     if(!cell||p.h===null) return;
     const passed=p.h<=viewMid;
     const current=Math.abs(p.h-viewMid)<0.5; // 0.5h以内なら「今まさに」
@@ -14967,7 +14977,7 @@ body.map-focus-mode #map-stage #fs-mini-panel{display:flex!important}
 </script>
 
 <style id="daylight-v929-fix">
-/* v9.29: readable text on light PC background, fixed-width trip overview */
+/* v9.30: readable text on light PC background, fixed-width trip overview */
 #daylight-panel #dl-view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 5px;min-width:0}
 #daylight-panel #dl-ride-range{font-size:10px;font-weight:800;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #daylight-panel #dl-view-toggle{flex-shrink:0;border:1px solid var(--border2);border-radius:6px;background:var(--bg);color:var(--text);font-size:10px;font-weight:800;padding:5px 7px;cursor:pointer}
@@ -14983,6 +14993,17 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
 #map-stage #daylight-panel #dl-view-toggle{background:#24354a;color:#fff;border-color:#6e859e}
 #map-stage #daylight-panel #dl-time-tooltip{background:#13263a!important;color:#fff!important;border-color:#4b667e!important}
 @media(max-width:520px){#daylight-panel #dl-view-toggle{font-size:9px;padding:4px 5px}#daylight-panel #dl-ride-range{font-size:9px}}
+</style>
+
+<style id="daylight-v930-multiday">
+#daylight-panel .dl-day-group{width:100%;min-width:0;border-top:1px solid var(--border);padding-top:2px}
+#daylight-panel .dl-day-title{color:var(--text);font-size:10px;font-weight:900;padding:2px 3px;letter-spacing:.02em}
+#daylight-panel .dl-day-events{display:grid;gap:2px;width:100%;min-width:0}
+#daylight-panel .dl-day-events .twi-cell{overflow:hidden}
+#daylight-panel .dl-day-events .twi-time{color:#192535!important;text-shadow:none!important}
+#map-stage #daylight-panel .dl-day-title{color:#f4f7fc}
+#map-stage #daylight-panel .dl-day-events .twi-time{color:#fff!important}
+#map-stage #daylight-panel .dl-day-events .twi-cell{background:rgba(255,255,255,.05)}
 </style>
 </body>
 </html>
