@@ -1616,7 +1616,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
       <div class="g3">
         <div class="field">
           <label>WORKOUT Ratio (%)</label>
-          <input type="number" id="r-ratio" value="85" step="1" min="50" max="100" onchange="smartCalc('speed')">
+          <input type="number" id="r-ratio" value="80" step="1" min="50" max="100" onchange="smartCalc('speed')">
           <div class="hint">Net÷AllTime / 空欄=100%扱い</div>
         </div>
         <div class="field">
@@ -2050,7 +2050,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
   <div class="g3" style="margin-top:8px">
     <div class="field"><label>体重 (kg)</label><input type="number" id="pref-weight" value="65" step="0.5" oninput="saveUserPref()"></div>
     <div class="field"><label>FTP (W)</label><input type="number" id="pref-ftp" value="220" step="1" oninput="saveUserPref()"></div>
-    <div class="field"><label>Ratio (%)</label><input type="number" id="pref-ratio" value="85" step="1" oninput="saveUserPref()"></div>
+    <div class="field"><label>Ratio (%)</label><input type="number" id="pref-ratio" value="80" step="1" oninput="saveUserPref()"></div>
   </div>
   <div class="g2" style="margin-top:8px">
     <div class="field"><label>スタート時刻</label>
@@ -3260,8 +3260,13 @@ function openSettingsModal(){
             <button class="modebt" id="modal-ride-mode-pwr" onclick="setRideInputModeFromSettings('pwr')" style="flex:1;font-size:13px;font-weight:800;padding:10px 8px">⚡ パワー指定から</button>
           </div>
 
-          <div id="rpp-speed-dial-entry" class="rpp-speed-entry">
-            <div class="field" id="modal-spd-field"><label>平地巡航速度（km/h）</label><div class="rpp-speed-entry-row"><input type="number" id="modal-spd" value="30" min="5" max="70" step="0.5" oninput="saveUserPref(true)"><button type="button" id="rpp-speed-dial-launch" onclick="rppOpenSpeedDial()">◷ ダイヤルで設定</button></div><div class="hint">正午方向＝30 km/h。時計の針を回して0.5 km/h刻みで選択</div></div>
+          <div id="rpp-speed-ratio-grid" class="rpp-twin-dials">
+            <div id="rpp-speed-dial-entry" class="rpp-speed-entry">
+              <div class="field" id="modal-spd-field"><label>🚴 平地巡航速度（km/h）</label><div class="rpp-speed-entry-row"><input type="number" id="modal-spd" value="30" min="5" max="70" step="0.5" oninput="saveUserPref(true)"><button type="button" id="rpp-speed-dial-launch" onclick="rppOpenSpeedDial()">◷ ダイヤルで設定</button></div><div class="hint">12時＝30 km/h · 0.5 km/h刻み</div></div>
+            </div>
+            <div id="rpp-ratio-dial-entry" class="rpp-speed-entry">
+              <div class="field"><label>⏱ WORKOUT RATIO（%）</label><div class="rpp-speed-entry-row"><input type="number" id="modal-ratio" value="80" min="50" max="100" step="1" oninput="saveUserPref(true)"><button type="button" id="rpp-ratio-dial-main-launch" onclick="rppOpenRatioDial('modal-ratio')">◷ ダイヤルで設定</button></div><div class="hint">12時＝80% · 1%刻み</div></div>
+            </div>
           </div>
           <div class="flow-step-title"><span>2</span>地図コース</div><div class="flow-step-help">距離・獲得標高は地図で作ったルートに連動する読み取り専用値です。</div>
           <div class="g3" style="gap:10px;margin-bottom:12px">
@@ -3272,7 +3277,7 @@ function openSettingsModal(){
           <div class="g3" style="gap:10px;margin-bottom:12px">
             <div class="field"><label>体重 (kg)</label><input type="number" id="modal-weight" value="65" step="0.5" oninput="saveUserPref(true);buildModalPowerZones()"></div>
             <div class="field"><label>FTP (W)</label><input type="number" id="modal-ftp" value="220" step="1" oninput="saveUserPref(true);buildModalPowerZones()"></div>
-            <div class="field"><label>Ratio (%)</label><input type="number" id="modal-ratio" value="85" step="1" oninput="saveUserPref(true)"></div>
+
           </div>
 
           <div id="modal-power-section" style="margin:4px 0 14px;padding:12px;border:0.5px solid var(--border);border-radius:12px;background:var(--bg2)">
@@ -14645,7 +14650,7 @@ body.map-focus-mode #map-stage #fs-mini-panel .fs-focus-actions button{padding:4
   const dist=parseFloat(el('fsp-dist')?.textContent),time=el('fsp-time')?.textContent||'';
   if(!Number.isFinite(v)&&Number.isFinite(dist)){let m=time.match(/(\d+):(\d+)/);if(m){let hours=Number(m[1])+Number(m[2])/60;if(hours>0)v=dist/hours;}}
   node.textContent=Number.isFinite(v)&&v>0?v.toFixed(1)+' km/h':'—';};
- function reorder(){const speed=el('rpp-speed-dial-entry'),power=el('modal-power-section'),course=el('rpp-course-load-box');if(!speed||!power)return;
+ function reorder(){const speed=el('rpp-speed-ratio-grid')||el('rpp-speed-dial-entry'),power=el('modal-power-section'),course=el('rpp-course-load-box');if(!speed||!power)return;
   const routeTitle=[...document.querySelectorAll('.flow-step-title')].find(n=>n.textContent.includes('地図コース'));
   if(!routeTitle)return;
   const help=routeTitle.nextElementSibling,routeGrid=help?.nextElementSibling;
@@ -15147,20 +15152,20 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
 <script id="rpp-v942-script">
 (function(){'use strict';
  const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- let ratioTarget='modal-ratio',selectedRatio=85,ratioDragging=false;
+ let ratioTarget='modal-ratio',selectedRatio=80,ratioDragging=false;
  const NS='http://www.w3.org/2000/svg';
  function svg(tag,attrs,str){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs||{}))n.setAttribute(k,String(v));if(str!==undefined)n.textContent=str;return n;}
  function paintRatio(){const root=$('rpp-ratio-face');if(!root)return;root.replaceChildren();root.appendChild(svg('circle',{cx:160,cy:160,r:149,fill:'#0c1b2e',stroke:'#334d6d','stroke-width':2}));
-  // 85% is at 12 o'clock; clockwise increases to 100, then wraps to 50.
-  for(let i=0;i<51;i++){let a=i/51*Math.PI*2-Math.PI/2,major=i%5===0,v=85+i;if(v>100)v-=51;root.appendChild(svg('line',{x1:160+Math.cos(a)*(major?128:135),y1:160+Math.sin(a)*(major?128:135),x2:160+Math.cos(a)*144,y2:160+Math.sin(a)*144,stroke:major?'#b3c9e4':'#4b6687','stroke-width':major?2.5:1}));if(major)root.appendChild(svg('text',{x:160+Math.cos(a)*113,y:165+Math.sin(a)*113,fill:'#b8c9df','font-size':12,'font-weight':700,'text-anchor':'middle'},v));}
-  const offset=selectedRatio>=85?selectedRatio-85:selectedRatio+51-85;const a=offset/51*Math.PI*2-Math.PI/2;
+  // 80% is at 12 o'clock; clockwise increases to 100, then wraps to 50.
+  for(let i=0;i<51;i++){let a=i/51*Math.PI*2-Math.PI/2,major=i%5===0,v=80+i;if(v>100)v-=51;root.appendChild(svg('line',{x1:160+Math.cos(a)*(major?128:135),y1:160+Math.sin(a)*(major?128:135),x2:160+Math.cos(a)*144,y2:160+Math.sin(a)*144,stroke:major?'#b3c9e4':'#4b6687','stroke-width':major?2.5:1}));if(major)root.appendChild(svg('text',{x:160+Math.cos(a)*113,y:165+Math.sin(a)*113,fill:'#b8c9df','font-size':12,'font-weight':700,'text-anchor':'middle'},v));}
+  const offset=selectedRatio>=80?selectedRatio-80:selectedRatio+51-80;const a=offset/51*Math.PI*2-Math.PI/2;
   root.appendChild(svg('line',{x1:160,y1:160,x2:160+Math.cos(a)*90,y2:160+Math.sin(a)*90,stroke:'#38bdf8','stroke-width':5,'stroke-linecap':'round'}));root.appendChild(svg('circle',{cx:160+Math.cos(a)*90,cy:160+Math.sin(a)*90,r:9,fill:'#38bdf8',stroke:'#e0f2fe','stroke-width':3}));
   root.appendChild(svg('circle',{cx:160,cy:160,r:64,fill:'#142c49',stroke:'#335a7f'}));root.appendChild(svg('text',{x:160,y:155,fill:'#f1f8ff','font-size':34,'font-weight':800,'text-anchor':'middle'},String(selectedRatio)));root.appendChild(svg('text',{x:160,y:181,fill:'#8dcdf7','font-size':14,'text-anchor':'middle'},'%'));}
- function chooseRatio(e){const rect=$('rpp-ratio-face').getBoundingClientRect(),x=(e.clientX-rect.left)*320/rect.width-160,y=(e.clientY-rect.top)*320/rect.height-160;if(Math.hypot(x,y)<64)return;const angle=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2);let step=Math.round(angle/(Math.PI*2)*51)%51;selectedRatio=85+step;if(selectedRatio>100)selectedRatio-=51;paintRatio();}
- window.rppOpenRatioDial=function(id){ratioTarget=id||'modal-ratio';const n=Number($(ratioTarget)?.value);selectedRatio=clamp(Number.isFinite(n)&&n>0?Math.round(n):85,50,100);$('rpp-ratio-dial').classList.add('open');paintRatio();};
+ function chooseRatio(e){const rect=$('rpp-ratio-face').getBoundingClientRect(),x=(e.clientX-rect.left)*320/rect.width-160,y=(e.clientY-rect.top)*320/rect.height-160;if(Math.hypot(x,y)<64)return;const angle=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2);let step=Math.round(angle/(Math.PI*2)*51)%51;selectedRatio=80+step;if(selectedRatio>100)selectedRatio-=51;paintRatio();}
+ window.rppOpenRatioDial=function(id){ratioTarget=id||'modal-ratio';const n=Number($(ratioTarget)?.value);selectedRatio=clamp(Number.isFinite(n)&&n>0?Math.round(n):80,50,100);$('rpp-ratio-dial').classList.add('open');paintRatio();};
  window.rppCloseRatioDial=function(){$('rpp-ratio-dial').classList.remove('open');};
  window.rppApplyRatioDial=function(){const input=$(ratioTarget);if(input){input.value=String(selectedRatio);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}window.rppCloseRatioDial();};
- function addRatioLaunch(id){const input=$(id);if(!input||input.closest('.rpp-ratio-entry'))return;const w=document.createElement('div');w.className='rpp-ratio-entry';input.parentNode.insertBefore(w,input);w.appendChild(input);const b=document.createElement('button');b.type='button';b.className='rpp-ratio-launch';b.textContent='◷ ダイヤル';b.addEventListener('click',()=>window.rppOpenRatioDial(id));w.appendChild(b);}
+ function addRatioLaunch(id){const input=$(id);if(!input||input.closest('.rpp-ratio-entry')||input.closest('#rpp-ratio-dial-entry'))return;const w=document.createElement('div');w.className='rpp-ratio-entry';input.parentNode.insertBefore(w,input);w.appendChild(input);const b=document.createElement('button');b.type='button';b.className='rpp-ratio-launch';b.textContent='◷ ダイヤル';b.addEventListener('click',()=>window.rppOpenRatioDial(id));w.appendChild(b);}
  let updateTimer=0,job=0,workingTimer=0;
  const validRoute=()=>Boolean(window._routeData?.distKm>0&&typeof lastRoutePath!=='undefined'&&lastRoutePath?.length>1);
  function setWorking(show){const el=$('rpp-sync-working');if(el)el.classList.toggle('on',show);}
@@ -15208,5 +15213,19 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="rpp-v943-twin-settings">
+/* v9.43: speed and workout ratio as equal-status clock controls */
+#settings-modal .rpp-twin-dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;margin-bottom:12px}
+#settings-modal .rpp-twin-dials .rpp-speed-entry{margin:0;min-width:0;display:flex;align-items:stretch;padding:11px}
+#settings-modal .rpp-twin-dials .field{width:100%;min-width:0;display:flex;flex-direction:column;gap:7px}
+#settings-modal .rpp-twin-dials label{font-size:12px;font-weight:800;white-space:normal;color:var(--text)}
+#settings-modal .rpp-twin-dials .rpp-speed-entry-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+#settings-modal .rpp-twin-dials input{width:100%;min-width:0;font-size:22px;font-weight:800;text-align:center;padding:7px}
+#settings-modal .rpp-twin-dials button{width:100%;min-width:0;border:1px solid #2563eb;border-radius:9px;background:#1d4ed8;color:#fff;padding:10px 6px;font:800 12px Arial,sans-serif;cursor:pointer}
+#settings-modal .rpp-twin-dials .hint{font-size:10px;line-height:1.45;margin-top:auto}
+#settings-modal #rpp-ratio-dial-entry{background:var(--bluebg);border-color:var(--blue)}
+@media(max-width:390px){#settings-modal .rpp-twin-dials{gap:6px}#settings-modal .rpp-twin-dials .rpp-speed-entry{padding:8px}#settings-modal .rpp-twin-dials label{font-size:10px}#settings-modal .rpp-twin-dials button{font-size:10px;padding:9px 4px}}
+</style>
 </body>
 </html>
