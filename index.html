@@ -1230,6 +1230,15 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
           <button onclick="fitRouteInFocus()" title="コース全体を表示">全体</button>
           <button onclick="toggleMapFocusMode(false)" title="最大化を終了">×</button>
         </div>
+        <div id="rpp-focus-times" role="group" aria-label="全画面のスタート・ゴール時刻設定">
+          <button type="button" id="rpp-focus-start" class="rpp-focus-time-btn" onclick="rppOpenClock('start')" title="スタート時刻を24時間ダイヤルで設定。スタート基準でゴールを順算">
+            <span class="rpp-focus-time-label">🟢 START ◷</span><strong id="rpp-focus-start-val">--:--</strong>
+          </button>
+          <span class="rpp-focus-time-arrow" aria-hidden="true">→</span>
+          <button type="button" id="rpp-focus-goal" class="rpp-focus-time-btn" onclick="rppOpenClock('end')" title="ゴール時刻を24時間ダイヤルで設定。ゴール基準でスタートを逆算">
+            <span class="rpp-focus-time-label">🔴 GOAL ◷</span><strong id="rpp-focus-goal-val">--:--</strong><small id="rpp-focus-goal-day"></small>
+          </button>
+        </div>
       </div>
       <div id="map-hover" aria-live="polite">
         <div id="mh-dist"></div><div id="mh-elev"></div><div id="mh-gain"></div><div id="mh-grade"></div><div id="mh-time" style="color:#fde68a;font-weight:800"></div>
@@ -15271,5 +15280,58 @@ body.map-focus-mode #map-stage #elev-wrap{z-index:50!important}
 /* Do not reduce label font sizes at any zoom percentage. */
 #daylight-panel.rpp-area-resized .twi-time,#daylight-panel.rpp-area-resized .dl-day-title,#elev-wrap.rpp-area-resized .ri-chip,#elev-wrap.rpp-area-resized .elev-grip-label{zoom:1!important}
 </style>
+
+<!-- v9.45: fullscreen time selector uses same 24h clock and calculation anchor as the main toolbar -->
+<style id="rpp-v945-focus-time-css">
+body:not(.map-focus-mode) #rpp-focus-times{display:none!important}
+body.map-focus-mode #map-stage #fs-mini-panel{flex-wrap:wrap!important;justify-content:center!important;box-sizing:border-box!important}
+body.map-focus-mode #map-stage #rpp-focus-times{width:100%;flex:1 0 100%;display:flex;gap:5px;align-items:center;justify-content:center;padding:3px 1px 0;border-top:1px solid rgba(255,255,255,.18);min-width:0}
+body.map-focus-mode #map-stage .rpp-focus-time-btn{display:flex;flex:0 1 150px;align-items:center;justify-content:center;gap:6px;min-width:0;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:rgba(255,255,255,.09);color:#fff;padding:5px 7px;cursor:pointer;font:inherit;white-space:nowrap}
+body.map-focus-mode #map-stage .rpp-focus-time-btn.is-anchor{border-color:#38bdf8;background:rgba(14,116,144,.36)}
+body.map-focus-mode #map-stage .rpp-focus-time-label{font-size:10px;font-weight:800}
+body.map-focus-mode #map-stage .rpp-focus-time-btn strong{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+body.map-focus-mode #map-stage .rpp-focus-time-btn small{font-size:9px;font-weight:800;color:#fbbf24}
+body.map-focus-mode #map-stage .rpp-focus-time-arrow{font-size:13px;font-weight:900;color:#94a3b8}
+@media(max-width:540px){body.map-focus-mode #map-stage .rpp-focus-time-btn{gap:3px;padding:4px 5px}body.map-focus-mode #map-stage .rpp-focus-time-label{font-size:8px}body.map-focus-mode #map-stage .rpp-focus-time-btn strong{font-size:12px}}
+</style>
+<script>
+(function(){
+ 'use strict';
+ const el=id=>document.getElementById(id);
+ function refresh(){
+   const start=(el('mcp-start-h')?.textContent||'--')+':'+(el('mcp-start-m')?.textContent||'--');
+   const goal=(el('mcp-end-h')?.textContent||'--')+':'+(el('mcp-end-m')?.textContent||'--');
+   if(el('rpp-focus-start-val'))el('rpp-focus-start-val').textContent=start;
+   if(el('rpp-focus-goal-val'))el('rpp-focus-goal-val').textContent=goal;
+   const mode=localStorage.getItem('rpp_time_mode')||'start-first';
+   el('rpp-focus-start')?.classList.toggle('is-anchor',mode!=='goal-first');
+   el('rpp-focus-goal')?.classList.toggle('is-anchor',mode==='goal-first');
+   const badge=el('mcp-end-day');
+   if(el('rpp-focus-goal-day'))el('rpp-focus-goal-day').textContent=badge?.classList.contains('on')?(badge.textContent||'').trim():'';
+ }
+ window.rppRefreshFocusTime=refresh;
+ function init(){
+   const target=el('fs-mini-panel'),stage=el('map-stage');if(!target)return;
+   let queued=false;
+   const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh()})};
+   const mo=new MutationObserver(schedule);
+   ['mcp-start-h','mcp-start-m','mcp-end-h','mcp-end-m','mcp-end-day'].forEach(id=>{const n=el(id);if(n)mo.observe(n,{childList:true,characterData:true,subtree:true,attributes:id==='mcp-end-day',attributeFilter:id==='mcp-end-day'?['class']:undefined})});
+   if(typeof ResizeObserver!=='undefined'&&stage){
+      new ResizeObserver(()=>{
+        if(!document.body.classList.contains('map-focus-mode'))return;
+        const h=target.getBoundingClientRect().bottom-stage.getBoundingClientRect().top;
+        if(Number.isFinite(h))stage.style.setProperty('--rpp-focus-metrics-bottom',Math.ceil(h+8)+'px');
+      }).observe(target);
+   }
+   refresh();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ const old=window.rppSetClockAnchor;
+ if(typeof old==='function')window.rppSetClockAnchor=function(){const r=old.apply(this,arguments);refresh();return r};
+ const oldMode=window.setDefaultTimeMode;
+ if(typeof oldMode==='function')window.setDefaultTimeMode=function(){const r=oldMode.apply(this,arguments);refresh();return r};
+})();
+</script>
+
 </body>
 </html>
