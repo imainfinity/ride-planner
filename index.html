@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.42 REACTIVE DAYLIGHT + DIALS</title>
+<title>RIDE & RUN Planner v9.44 OVERLAY RESIZE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -943,7 +943,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.42 REACTIVE DIALS</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.44 COMPACT OVERLAYS</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -13204,20 +13204,23 @@ body.map-focus-mode #elev-wrap {bottom:var(--elev-user-bottom,0px)!important;}
 (function(){
   const KEY='rpp-elevation-bar-height-ratio-v1';
   const MOBILE_KEY='rpp-elevation-bar-height-ratio-mobile-v1';
+  const FOCUS_KEY='rpp-elevation-focus-bottom-v944';
   const el=id=>document.getElementById(id);
   const onMobile=()=>document.body.classList.contains('sp-mode');
-  let fraction=0.55, mobileFraction=0.02, dragging=null;
+  let fraction=0.55, mobileFraction=0.02, focusFraction=0, dragging=null;
   // PC とスマホでは地図の縦横比が違うため、標高バーの保存位置を分離。
   try{
     const saved=localStorage.getItem(KEY);
     if(saved!==null && saved.trim()!=='' && Number.isFinite(Number(saved)))
       fraction=Math.max(0,Math.min(1,Number(saved)));
+    const focusSaved=localStorage.getItem(FOCUS_KEY);
+    if(focusSaved!==null&&Number.isFinite(Number(focusSaved)))focusFraction=Math.max(0,Math.min(1,Number(focusSaved)));
     const savedMobile=localStorage.getItem(MOBILE_KEY);
     if(savedMobile!==null && savedMobile.trim()!=='' && Number.isFinite(Number(savedMobile)))
       mobileFraction=Math.max(0,Math.min(1,Number(savedMobile)));
   }catch(_e){}
-  const getFraction=()=>onMobile()?mobileFraction:fraction;
-  const setFraction=v=>{if(onMobile())mobileFraction=v;else fraction=v;};
+  const getFraction=()=>document.body.classList.contains('map-focus-mode')?focusFraction:(onMobile()?mobileFraction:fraction);
+  const setFraction=v=>{if(document.body.classList.contains('map-focus-mode'))focusFraction=v;else if(onMobile())mobileFraction=v;else fraction=v;};
   function maxBottom(){
     const wrap=el('elev-wrap'),map=wrap&&wrap.parentElement;
     if(!wrap||!map)return 0;
@@ -13231,7 +13234,7 @@ body.map-focus-mode #elev-wrap {bottom:var(--elev-user-bottom,0px)!important;}
     wrap.style.bottom=amount+'px';
     wrap.style.setProperty('--elev-user-bottom',amount+'px');
     if(grip)grip.setAttribute('aria-valuenow',String(Math.round(100*activeFraction)));
-    if(save)try{localStorage.setItem(onMobile()?MOBILE_KEY:KEY,String(activeFraction));}catch(_e){}
+    if(save)try{localStorage.setItem(document.body.classList.contains('map-focus-mode')?FOCUS_KEY:(onMobile()?MOBILE_KEY:KEY),String(activeFraction));}catch(_e){}
   }
   function init(){
     const grip=el('elev-drag-grip'),reset=el('elev-position-reset'),wrap=el('elev-wrap');
@@ -13266,6 +13269,7 @@ body.map-focus-mode #elev-wrap {bottom:var(--elev-user-bottom,0px)!important;}
       render(true);if(typeof scheduleRouteFitAroundElevation==='function')scheduleRouteFitAroundElevation();
     });
     reset.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setFraction(0);render(true);if(typeof scheduleRouteFitAroundElevation==='function')scheduleRouteFitAroundElevation();});
+    new MutationObserver(()=>requestAnimationFrame(()=>render(false))).observe(document.body,{attributes:true,attributeFilter:['class']});
     if(typeof ResizeObserver!=='undefined'){
       const ro=new ResizeObserver(()=>render(false));
       ro.observe(wrap.parentElement);ro.observe(wrap);
@@ -13826,8 +13830,8 @@ body.map-focus-mode #map-stage #daylight-panel{z-index:57!important}
   // Only the actual smartphone layout receives the new unobstructed initial dock.
   // Desktop and user-selected PC layout retain their original storage key and location.
   const mobileScreen=()=>innerWidth<=600 && !document.body.classList.contains('pc-mode');
-  const key=()=>mobileScreen()?'rpp-daylight-overlay-top-mobile-v2':(mobile()?'rpp-daylight-overlay-top-mobile-v1':'rpp-daylight-overlay-top-pc-v1');
-  const initial=()=>mobileScreen()?.01:(mobile()?.18:.13);
+  const key=()=>document.body.classList.contains('map-focus-mode')?'rpp-daylight-focus-bottom-dock-v944':(mobileScreen()?'rpp-daylight-overlay-top-mobile-v2':(mobile()?'rpp-daylight-overlay-top-mobile-v1':'rpp-daylight-overlay-top-pc-v1'));
+  const initial=()=>document.body.classList.contains('map-focus-mode')?1:(mobileScreen()?.01:(mobile()?.18:.13));
   let fraction=initial(),drag=null,lastWidth=0,initialized=false;
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   function savedFraction(){
@@ -13836,7 +13840,17 @@ body.map-focus-mode #map-stage #daylight-panel{z-index:57!important}
   }
   function maxTop(){
     const panel=$('daylight-panel'),stage=$('map-stage');
-    return panel&&stage?Math.max(0,stage.clientHeight-panel.offsetHeight-8):0;
+    if(!panel||!stage)return 0;
+    // Full-screen: reserve the bottom elevation strip so neither overlay crosses it.
+    let reserve=8;
+    if(document.body.classList.contains('map-focus-mode')){
+      const elev=$('elev-wrap');
+      if(elev&&getComputedStyle(elev).display!=='none'){
+        const st=getComputedStyle(elev),bottom=parseFloat(st.bottom)||0;
+        reserve=Math.max(8,elev.offsetHeight+bottom+12);
+      }
+    }
+    return Math.max(0,stage.clientHeight-panel.offsetHeight-reserve);
   }
   function applyPosition(save){
     const panel=$('daylight-panel'),grip=$('dl-overlay-grip');if(!panel)return;
@@ -15204,8 +15218,23 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
   const minus=document.createElement('button'),plus=document.createElement('button'),read=document.createElement('span');for(const [button,label] of [[minus,'−'],[plus,'＋']]){button.type='button';button.className='rpp-overlay-size-btn';button.textContent=label;button.setAttribute('aria-label',kind==='day'?'日照バーのサイズ変更':'標高バーのサイズ変更');}
   read.className='rpp-overlay-size-label';controls.append(minus,read,plus);grip.appendChild(controls);
   function allowed(){return root.parentElement?.id==='map-stage' && (kind==='elev'||!document.body.classList.contains('pc-mode')||document.body.classList.contains('map-focus-mode'));}
-  function apply(){root.style.zoom=allowed()?String(current):'1';read.textContent=Math.round(current*100)+'%';if(kind==='elev'&&typeof drawElevProfile==='function'&&typeof lastElevResults!=='undefined'&&Array.isArray(lastElevResults)&&lastElevResults.length){requestAnimationFrame(()=>{try{drawElevProfile(lastElevResults)}catch(e){}});}}
-  function resize(v){current=clamp(Math.round(v*20)/20,.65,1.30);try{localStorage.setItem(key,String(current))}catch(e){}apply();}
+  function apply(){
+    // Never zoom a whole overlay: text, controls and pointer coordinates stay 100%.
+    root.style.zoom='1';
+    root.style.setProperty('--rpp-area-size',String(current));
+    root.classList.toggle('rpp-area-resized',allowed());
+    read.textContent=Math.round(current*100)+'%';
+    if(kind==='elev'){
+      const canvas=$('elev-canvas');
+      if(canvas){
+        const h=Math.round(56*current);
+        if(canvas.height!==h)canvas.height=h;
+        canvas.style.height=h+'px';
+      }
+      if(typeof drawElevProfile==='function'&&typeof lastElevResults!=='undefined'&&Array.isArray(lastElevResults)&&lastElevResults.length){requestAnimationFrame(()=>{try{drawElevProfile(lastElevResults)}catch(e){}});}
+    }
+  }
+  function resize(v){current=clamp(Math.round(v*20)/20,.65,1.30);try{localStorage.setItem(key,String(current))}catch(e){}apply();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
   minus.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();resize(current-.1)});plus.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();resize(current+.1)});
   controls.addEventListener('pointerdown',e=>e.stopPropagation());controls.addEventListener('pointerup',e=>e.stopPropagation());
   new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']});apply();
@@ -15226,6 +15255,21 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
 #settings-modal .rpp-twin-dials .hint{font-size:10px;line-height:1.45;margin-top:auto}
 #settings-modal #rpp-ratio-dial-entry{background:var(--bluebg);border-color:var(--blue)}
 @media(max-width:390px){#settings-modal .rpp-twin-dials{gap:6px}#settings-modal .rpp-twin-dials .rpp-speed-entry{padding:8px}#settings-modal .rpp-twin-dials label{font-size:10px}#settings-modal .rpp-twin-dials button{font-size:10px;padding:9px 4px}}
+</style>
+
+<style id="rpp-v944-area-not-font">
+/* Resize graphic area/spacing only. Typography and controls always remain 100%. */
+#daylight-panel.rpp-area-resized{--rpp-area-size:1;max-height:calc(290px * var(--rpp-area-size))!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin}
+#daylight-panel.rpp-area-resized .dl-day-events .twi-cell{padding-top:calc(5px * var(--rpp-area-size))!important;padding-bottom:calc(5px * var(--rpp-area-size))!important}
+#daylight-panel.rpp-area-resized .dl-day-group{padding-top:calc(2px * var(--rpp-area-size))!important}
+#daylight-panel.rpp-area-resized #dl-time-canvas{height:calc(36px * var(--rpp-area-size))!important}
+#daylight-panel.rpp-area-resized #dl-view-toolbar{margin-top:calc(4px * var(--rpp-area-size))!important;margin-bottom:calc(5px * var(--rpp-area-size))!important}
+#elev-wrap.rpp-area-resized #elev-canvas{min-height:0!important;max-height:none!important}
+body.map-focus-mode #map-stage #daylight-panel{max-height:min(44dvh,calc(290px * var(--rpp-area-size,1)))!important;overflow-y:auto!important}
+/* Fullscreen starts with elevation at the screen bottom and daylight above it. Both can still be dragged. */
+body.map-focus-mode #map-stage #elev-wrap{z-index:50!important}
+/* Do not reduce label font sizes at any zoom percentage. */
+#daylight-panel.rpp-area-resized .twi-time,#daylight-panel.rpp-area-resized .dl-day-title,#elev-wrap.rpp-area-resized .ri-chip,#elev-wrap.rpp-area-resized .elev-grip-label{zoom:1!important}
 </style>
 </body>
 </html>
