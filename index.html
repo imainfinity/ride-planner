@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.44 OVERLAY RESIZE</title>
+<title>RIDE & RUN Planner v9.45 AUTO LOOP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -943,7 +943,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.44 COMPACT OVERLAYS</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.45 AUTO LOOP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -1192,6 +1192,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
           <button class="poi-float-btn" id="current-location-float" onclick="returnToCurrentLocation()" title="現在地へ地図を戻す">◎<div>現在地</div></button>
           <button class="poi-float-btn" id="route-lock-float" onclick="toggleRouteLock()" title="コースを固定する">🔓<div>編集</div></button>
           <button class="poi-float-btn" id="force-waypoint-float" onclick="toggleForceWaypointMode()" title="通したい道路に強制経由点を追加">◆<div>経由</div></button>
+          <button class="poi-float-btn" onclick="openAutoLoop()" title="自動周回ルート">🔁<div>LOOP</div></button>
           <button class="poi-float-btn" id="route-point-float" onclick="toggleRoutePointRegistration()" title="赤いコース線の上へ通常の地点を登録">📍<div>地点</div></button>
           <div class="map-gpx-action-pair" role="group" aria-label="GPXファイルの読込と保存">
             <button type="button" class="poi-float-btn cmd-gpx" onclick="triggerGPXImport()" title="GPXファイルを読み込む" aria-label="GPX読込">📂<div>読込</div></button>
@@ -1423,6 +1424,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
         <select id="road-trace-target" onchange="selectRoadTraceSegment(this.value)" style="font-size:12px;max-width:130px;padding:5px;border:1px solid #ba873d;border-radius:5px;background:#fff;color:#202020"><option value="">区間を選択</option></select>
       </label>
       <button type="button" class="course-btn" id="hypothetical-crossing-btn" onclick="openHypotheticalRouteDialog()" title="通行止め・Googleが経路を認識できない道路の仮想試算。通行許可や安全確認ではありません">🚧 規制区間の仮想試算：OFF</button>
+      <button type="button" class="course-btn" onclick="openAutoLoop()">🔁 AUTO LOOP</button>
       <button type="button" class="course-btn" id="route-point-register-btn" onclick="toggleRoutePointRegistration()">📍 線上に地点</button>
       <span id="route-mode-current" class="hint">自転車優先</span>
       <span id="global-route-safety" class="hint" style="font-weight:800;color:var(--blue)">🇯🇵 日本・国別に自動・km</span>
@@ -5629,6 +5631,7 @@ function initMap(){
   },{passive:true});
 
   gmap.addListener('click',(e)=>{
+    if(window.autoLoopMapPick && window.autoLoopMapPick(e.latLng)) return;
     if(_mapDragged) return;
     if(_routeLineTapGuard) return;
     if(window.__natureMapClickLocked) return;
@@ -15333,5 +15336,38 @@ body.map-focus-mode #map-stage .rpp-focus-time-arrow{font-size:13px;font-weight:
 })();
 </script>
 
+<script>
+(function(){
+'use strict';
+let spots=[], pins=[], picking=false, busy=false, token=0, candidates=[], origin=null;
+const $=id=>document.getElementById(id), fmt=n=>Math.round(n).toLocaleString('en-US');
+const panel=document.createElement('div');panel.id='auto-loop-panel';panel.style.cssText='display:none;position:fixed;top:65px;right:12px;width:min(360px,calc(100vw - 24px));max-height:80vh;overflow:auto;z-index:99990;background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:12px;padding:14px;box-shadow:0 4px 24px #0004';
+panel.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>AUTO LOOP ROUTE</b><button class="course-btn" id="al-close">✕</button></div><div style="font-size:11px;margin:8px 0" id="al-origin"></div><label>目標距離 <b id="al-dv">80 km</b></label><div style="display:flex;align-items:center;gap:6px"><button class="course-btn" id="al-dminus">−</button><input id="al-d" type="range" min="10" max="300" step="10" value="80" style="flex:1;min-width:0"><button class="course-btn" id="al-dplus">＋</button></div><label><input id="al-use-e" type="checkbox"> 目標獲得標高 <b id="al-ev">800 m</b></label><div style="display:flex;align-items:center;gap:6px"><button class="course-btn" id="al-eminus">−</button><input id="al-e" type="range" min="0" max="6000" step="100" value="800" style="flex:1;min-width:0"><button class="course-btn" id="al-eplus">＋</button></div><div id="al-density" style="font-size:11px;margin:5px 0"></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="course-btn" id="al-pick">＋ 地図から必須地点</button><button class="course-btn" id="al-import">既存経由地点を取込</button><button class="course-btn" id="al-clear">地点クリア</button></div><div id="al-spots" style="margin:8px 0"></div><label style="font-size:12px"><input type="checkbox" id="al-fixed"> 指定順序を維持</label><div style="display:flex;gap:6px;margin:10px 0"><button class="course-btn" id="al-generate" style="flex:1;background:var(--green);color:white">GENERATE / 再生成</button><button class="course-btn" id="al-cancel">中止</button></div><div id="al-status" role="status" style="font-size:12px;white-space:pre-wrap"></div><div id="al-results"></div><small>距離±5%、標高±15%（最低100m）を目標。道路重複は近似判定。自転車経路が取得できない場合は生成しません。</small>`;
+document.body.appendChild(panel);
+function status(s){$('al-status').textContent=s;}
+function invalidate(){token++;busy=false;$('al-generate').disabled=false;candidates=[];$('al-results').replaceChildren();}
+function refresh(){ $('al-dv').textContent=fmt(+$('al-d').value)+' km';$('al-ev').textContent=fmt(+$('al-e').value)+' m';$('al-density').textContent=$('al-use-e').checked?'目標登坂密度 '+(+$('al-e').value/+$('al-d').value).toFixed(2)+' m/km':'標高指定なし';$('al-e').disabled=$('al-eminus').disabled=$('al-eplus').disabled=!$('al-use-e').checked; }
+for(const id of ['al-d','al-e','al-use-e','al-fixed'])$(id).addEventListener('input',()=>{invalidate();refresh();status('条件変更：GENERATEで再探索');});
+for(const [id,field,delta] of [['al-dminus','al-d',-10],['al-dplus','al-d',10],['al-eminus','al-e',-100],['al-eplus','al-e',100]])$(id).onclick=()=>{const e=$(field);e.value=Math.max(+e.min,Math.min(+e.max,+e.value+delta));e.dispatchEvent(new Event('input'));};
+function drawSpots(){pins.forEach(p=>p.setMap(null));pins=[];$('al-spots').replaceChildren();spots.forEach((p,i)=>{if(panel.style.display!=='none')pins.push(new google.maps.Marker({map:gmap,position:p,label:String(i+1),zIndex:999}));const r=document.createElement('div');r.style.cssText='display:flex;justify-content:space-between;font-size:12px;margin:4px 0';r.textContent=(i+1)+'. '+p.lat().toFixed(5)+', '+p.lng().toFixed(5);const b=document.createElement('button');b.textContent='削除';b.className='course-btn';b.onclick=()=>{spots.splice(i,1);invalidate();drawSpots();};r.appendChild(b);$('al-spots').appendChild(r);});}
+window.autoLoopMapPick=function(p){if(!picking)return false;if(spots.length>=6){status('必須地点は最大6点');return true;}spots.push(p);invalidate();drawSpots();status('地点を追加しました。地図を続けてクリックできます。');return true;};
+$('al-pick').onclick=()=>{picking=!picking;$('al-pick').textContent=picking?'✓ 地点選択を終了':'＋ 地図から必須地点';status(picking?'地図上の通りたい地点をクリック':'地点選択終了');};
+$('al-import').onclick=()=>{spots=waypoints.slice(1,goalFixed?-1:undefined).slice(0,6);invalidate();drawSpots();};$('al-clear').onclick=()=>{spots=[];invalidate();drawSpots();};
+function close(){invalidate();picking=false;$('al-pick').textContent='＋ 地図から必須地点';panel.style.display='none';drawSpots();}
+$('al-close').onclick=close;$('al-cancel').onclick=()=>{invalidate();status('探索を中止しました');};
+window.openAutoLoop=function(){if(!gmap||!directionsService){alert('地図の初期化を待ってください');return;}if(routeMutationBlocked())return;origin=_gpsLat!==null&&_gpsLng!==null?new google.maps.LatLng(_gpsLat,_gpsLng):waypoints[0]||null;if(!origin){alert('GPS現在地を取得するか、地図にスタート地点を設定してください');return;}invalidate();panel.style.display='block';$('al-origin').textContent=(_gpsLat!==null?'GPS現在地':'既存スタート')+' / START = GOAL';drawSpots();refresh();};
+const geo=()=>google.maps.geometry.spherical;
+function overlap(path){const seen=new Set();let repeated=0,total=0;const idx=buildRouteDistanceIndex(path);if(!idx.totalM)return 1;let prev=null;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],d=geo().computeDistanceBetween(a,b),n=Math.max(1,Math.ceil(d/20));for(let j=0;j<n;j++){const p=geo().interpolate(a,b,(j+.5)/n);const key=Math.round(p.lat()*10000)+','+Math.round(p.lng()*10000);if(key!==prev){if(seen.has(key))repeated+=d/n;seen.add(key);}total+=d/n;prev=key;}}return total?repeated/total:1;}
+function request(points){return new Promise((resolve,reject)=>{let done=false;const timer=setTimeout(()=>{if(!done){done=true;reject(Error('TIMEOUT'));}},25000);directionsService.route({origin:points[0],destination:points[points.length-1],waypoints:points.slice(1,-1).map(location=>({location,stopover:true})),travelMode:google.maps.TravelMode.BICYCLING,avoidFerries:true,avoidTolls:true,optimizeWaypoints:false},(res,s)=>{if(done)return;done=true;clearTimeout(timer);if(s==='OK'&&res?.routes?.[0])resolve(res.routes[0]);else reject(Error(s));});});}
+function elev(path){return new Promise(resolve=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;resolve(null);}},25000);fetchGoogleRouteElevation(path,(r,s)=>{if(done)return;done=true;clearTimeout(t);if(s!=='OK'||!r)return resolve(null);const h=r.map(x=>x.elevation),len=buildRouteDistanceIndex(path).totalM;const audit=autoCorrectElevationProfile(h,h.map((_,i)=>i*len/Math.max(1,h.length-1)));resolve(computeElevationModeMetrics(audit.active)[elevationCalculationMode]);});});}
+function orderSpots(list){if($('al-fixed').checked)return list;const rest=list.slice(),out=[];let p=origin;while(rest.length){rest.sort((a,b)=>geo().computeDistanceBetween(p,a)-geo().computeDistanceBetween(p,b));p=rest.shift();out.push(p);}return out;}
+function plan(angle,radius,mandatory,variant){const a=geo().computeOffset(origin,radius,angle-45),b=geo().computeOffset(origin,radius,angle+45);if(!mandatory.length)return [origin,a,b,origin];const out=[origin,...mandatory,origin];let idx=0,max=-1;for(let i=0;i<out.length-1;i++){const d=geo().computeDistanceBetween(out[i],out[i+1]);if(d>max){max=d;idx=i;}}out.splice(idx+1,0,...(variant%2?[b,a]:[a,b]));return out;}
+function render(){const root=$('al-results');root.replaceChildren();candidates.slice(0,3).forEach((c,i)=>{const box=document.createElement('div');box.style.cssText='border:1px solid var(--border2);border-radius:8px;padding:8px;margin:8px 0;font-size:12px';const label=document.createElement('div');label.textContent=`候補 ${i+1}｜${c.dist.toFixed(1)} km / ${c.gain===null?'標高未取得':fmt(c.gain)+' m'} / 重複推定 ${(c.dup*100).toFixed(1)}%`;box.appendChild(label);const note=document.createElement('div');note.textContent=c.ok?'目標許容範囲内':'目標との差あり';box.appendChild(note);const b=document.createElement('button');b.className='course-btn';b.textContent='このルートを採用';b.onclick=()=>apply(c);box.appendChild(b);root.appendChild(box);});}
+function apply(c){if(routeMutationBlocked()||_routeCalculating)return;if(waypoints.length>1&&!confirm('現在のコースを自動周回ルートに置き換えますか？'))return;saveHistory();markers.forEach(m=>m.setMap(null));markers=[];waypoints=c.points.slice();waypointKinds=waypoints.map((_,i)=>i===waypoints.length-1?'goal':'normal');manualSegments={};goalFixed=true;clearRouteEditOverlays();const seq=window._routeCalcSeq=(Number(window._routeCalcSeq)||0)+1;const results=c.route.legs.map(l=>prepareDetailedDirectionsResult({routes:[{legs:[l],overview_path:[]}],mode:'cycle'}));mergeAndProcessRoutes(results,seq);renderWpList();updateGoalFlagBtn();updateGpsBannerMode();close();try{fitRouteInFocus(true);}catch(e){}}
+$('al-generate').onclick=async()=>{if(busy||routeMutationBlocked())return;picking=false;$('al-pick').textContent='＋ 地図から必須地点';invalidate();const job=token;busy=true;$('al-generate').disabled=true;const d=+$('al-d').value,target=$('al-use-e').checked?+$('al-e').value:null,mandatory=orderSpots(spots.slice());let failures=0;const seed=Math.random()*360;try{for(let i=0;i<10;i++){if(job!==token)return;status(`探索中 ${i+1}/10 …`);let points; if(i===0&&mandatory.length)points=[origin,...mandatory,origin];else {const angle=seed+i*137.508;const radius=d*1000/(3.4+((i%3)-1)*.7);points=plan(angle,radius,mandatory,i);}try{const route=await request(points);if(job!==token)return;const path=detailedDirectionsPath(route),dist=route.legs.reduce((s,l)=>s+l.distance.value,0)/1000;if(path.length<2||route.legs.length!==points.length-1)continue;const dup=overlap(path);const gain=await elev(path);if(job!==token)return;if(target!==null&&gain===null)continue;const de=Math.abs(dist-d)/d,ee=target===null?0:Math.abs(gain-target)/Math.max(100,target);const ok=de<=.05&&(target===null||Math.abs(gain-target)<=Math.max(100,target*.15));const score=de*5+ee*2+dup*6+(ok?0:2);candidates.push({points,route,dist,gain,dup,ok,score});candidates.sort((a,b)=>a.score-b.score);render();}catch(e){failures++;if(['REQUEST_DENIED','OVER_QUERY_LIMIT'].includes(e.message)){status('API制限または利用不可: '+e.message);break;}}}if(job===token)status(candidates.length?`探索完了：${candidates.length}件。上位3件を表示。${candidates.some(c=>c.ok)?'':'目標範囲内の候補なし。条件を調整してください。'}`:`自転車経路を取得できませんでした（失敗 ${failures} 件）。地点・距離・API対応地域を確認してください。`);}finally{if(job===token){busy=false;$('al-generate').disabled=false;}}};
+refresh();
+})();
+
+</script>
 </body>
 </html>
