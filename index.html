@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.50 AUTO LOOP</title>
+<title>RIDE & RUN Planner v9.51 COMPACT DOCK</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -943,7 +943,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.50 AUTO LOOP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.51 COMPACT DOCK</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -4154,7 +4154,8 @@ function drawTimeCanvas(tw,startH,endH,dist,moveSpd){
   const canvas=document.getElementById('dl-time-canvas');
   if(!wrap||!canvas)return;
   const totalHours=Math.max(.01,endH-startH);
-  const H=44, BAR=24;
+  const compact=document.body.classList.contains('map-focus-mode')&&!_dlDetailExpanded;
+  const H=compact?34:44, BAR=compact?19:24;
   // 通常は全行程をフィット。拡大モードのみ横スクロールを使用する。
   const containerW=Math.max(160,wrap.clientWidth||wrap.offsetWidth||360);
   const W=_dlDetailExpanded?Math.max(containerW,Math.ceil((totalHours+1)*74)):containerW;
@@ -14154,7 +14155,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
    const panel=byId(active==='day'?'daylight-panel':'elev-wrap');
    if(!panel||!active)return;
    const gripGap=8;
-   const panelHeight=Math.max(active==='day'?168:140,panel.scrollHeight||0,panel.offsetHeight||0);
+   const panelHeight=Math.max(isFocus()?0:(active==='day'?168:140),panel.scrollHeight||0,panel.offsetHeight||0);
    // Exclude the dock from the area that can be occupied by the chart.
    const topBound=clamp(data.dock==='top'?dockTop+dockHeight+gripGap:b.min+7,b.min,b.bottom-70);
    const bottomBound=data.dock==='bottom'?dockTop-8:b.bottom-12;
@@ -15240,7 +15241,7 @@ body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:#172335!impor
     if(kind==='elev'){
       const canvas=$('elev-canvas');
       if(canvas){
-        const h=Math.round(56*current);
+        const h=Math.round((document.body.classList.contains('map-focus-mode')?34:56)*current);
         if(canvas.height!==h)canvas.height=h;
         canvas.style.height=h+'px';
       }
@@ -15404,5 +15405,47 @@ refresh();
 })();
 
 </script>
+
+<style id="rpp-v951-focus-micro-dock">
+body.map-focus-mode #map-stage #daylight-panel{padding:3px 7px 4px!important;border-radius:7px!important;max-height:min(44dvh,110px)!important;overflow-y:auto!important;box-shadow:0 2px 8px #0004!important}
+body.map-focus-mode #map-stage #daylight-panel.dl-settings-open{max-height:min(44dvh,180px)!important}
+body.map-focus-mode #map-stage #daylight-panel:has(#dl-view-toggle[aria-expanded="true"]){max-height:min(44dvh,180px)!important}
+body.map-focus-mode #map-stage #dl-overlay-grip{min-height:22px!important;gap:5px!important;padding:0 2px 2px!important;margin:0 0 2px!important;flex-wrap:nowrap!important;font-size:11px!important}
+body.map-focus-mode #map-stage #dl-overlay-grip .dl-grip-dots{width:14px;flex-basis:14px;height:3px}
+body.map-focus-mode #map-stage #dl-overlay-grip .dl-overlay-action,body.map-focus-mode #map-stage .rpp-overlay-size-btn{min-height:20px!important;padding:0 5px!important;line-height:18px!important;font-size:10px!important;border-radius:4px!important}
+body.map-focus-mode #map-stage #dl-mobile-time-readout{min-height:0!important;margin:0 0 2px!important;padding:1px 4px!important;line-height:16px!important;font-size:11px!important;background:transparent!important;border:0!important;border-radius:0!important}
+body.map-focus-mode #map-stage #dl-timeline-row{gap:1px!important}
+body.map-focus-mode #map-stage #dl-timeline-row> .dl-day-group{display:flex;align-items:center;gap:5px;border:0;padding:0!important}
+body.map-focus-mode #map-stage .dl-day-title{flex:0 0 auto;padding:0!important;font-size:10px!important;white-space:nowrap}
+body.map-focus-mode #map-stage .dl-day-events{display:flex!important;flex:1;gap:3px!important;overflow-x:auto;scrollbar-width:none}
+body.map-focus-mode #map-stage .dl-day-events .twi-cell{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:3px;padding:0 3px!important;line-height:16px!important;border-radius:2px!important;overflow:visible!important;background:transparent!important}
+body.map-focus-mode #map-stage .twi-cell>div:first-child{font-size:12px!important;line-height:16px!important}
+body.map-focus-mode #map-stage .twi-cell>div:nth-child(2),body.map-focus-mode #map-stage .twi-time{font-size:10px!important;line-height:16px!important}
+body.map-focus-mode #map-stage #daylight-panel>div:has(> #dl-timeline-row){margin-bottom:0!important}
+body.map-focus-mode #map-stage #dl-view-toolbar{margin:1px 0!important;gap:4px!important}
+body.map-focus-mode #map-stage #dl-view-toggle{padding:0 5px!important;line-height:18px!important;font-size:10px!important;border-radius:4px!important}
+body.map-focus-mode #map-stage #dl-time-canvas{height:34px!important}
+body.map-focus-mode #map-stage #daylight-panel:has(#dl-view-toggle[aria-expanded="true"]) #dl-time-canvas{height:44px!important}
+body.map-focus-mode #map-stage #dl-sync-cursor{height:100%!important}
+body.map-focus-mode #map-stage #dl-time-tooltip{position:static!important;margin:0!important;padding:1px 4px!important;font-size:10px!important;line-height:14px!important}
+body.map-focus-mode #map-stage #elev-wrap{max-height:90px!important;border-radius:7px!important;overflow:hidden!important}
+body.map-focus-mode #map-stage #elev-drag-grip{height:auto!important;min-height:22px!important;padding:1px 4px!important;gap:5px!important;flex-wrap:nowrap!important;font-size:10px!important}
+body.map-focus-mode #map-stage #elev-drag-grip button{font-size:10px!important;min-height:20px!important;padding:0 4px!important;line-height:18px!important;white-space:nowrap}
+body.map-focus-mode #map-stage .elev-grip-lines{width:14px;flex:0 0 14px;height:3px}
+body.map-focus-mode #map-stage .elev-grip-label{display:none!important}
+body.map-focus-mode #map-stage #elev-focus-hint{display:none!important}
+body.map-focus-mode #map-stage #elev-canvas{height:clamp(28px,calc(34px * var(--rpp-area-size,1)),45px)!important}
+@media(max-width:600px){
+ body.map-focus-mode #map-stage #dl-overlay-grip .dl-grip-dots{display:none}
+ body.map-focus-mode #map-stage #dl-overlay-grip{gap:3px!important}
+ body.map-focus-mode #map-stage #dl-overlay-grip .dl-grip-label{flex:1;min-width:0}
+ body.map-focus-mode #map-stage #elev-drag-grip{flex-wrap:wrap!important}
+ body.map-focus-mode #map-stage .dl-day-events .twi-cell{flex:0 0 auto}
+}
+</style>
+<script id="rpp-v951-focus-redraw">
+(function(){let was=document.body.classList.contains('map-focus-mode');new MutationObserver(()=>{const now=document.body.classList.contains('map-focus-mode');if(now===was)return;was=now;requestAnimationFrame(()=>{const d=window._dlHoverData;if(d&&typeof drawTimeCanvas==='function')drawTimeCanvas(d.tw,d.startH,d.endH,d.dist,d.moveSpd);});}).observe(document.body,{attributes:true,attributeFilter:['class']});})();
+</script>
+
 </body>
 </html>
