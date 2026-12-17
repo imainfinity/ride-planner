@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.51 COMPACT DOCK</title>
+<title>RIDE & RUN Planner v9.52 MAP LINK</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -943,7 +943,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.51 COMPACT DOCK</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.52 MAP LINK</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -1069,6 +1069,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
       <button type="button" class="bs river-mode-btn" id="river-mode-btn" aria-pressed="false" onclick="toggleRiverMode()">🌊 河川</button>
       <button type="button" class="bs mountain-mode-btn" id="mountain-mode-btn" aria-pressed="false" onclick="toggleMountainMode()">⛰ 山</button>
       <button type="button" id="auto-loop-main" class="bs" onclick="openAutoLoop()" style="background:var(--green);color:#fff;border:1px solid var(--green);font-weight:900;white-space:nowrap;padding:7px 12px;flex-shrink:0">🔁 AUTO LOOP <span id="al-count"></span></button>
+      <button type="button" class="bs rpp-external-map" onclick="rppOpenGoogleMaps()" title="表示中の地図を Google Maps の別タブで開く" aria-label="表示中の地図を Google Maps で開く">Maps ↗</button>
       <button type="button" class="bs traffic-mode-btn" id="traffic-mode-btn" aria-expanded="false" onclick="toggleTrafficPanel()">🚦 交通</button>
     </div>
     <!-- ルート統計バー：スクロールしても固定（sticky） -->
@@ -1230,6 +1231,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
         </div>
         <div class="fs-focus-actions">
           <button onclick="fitRouteInFocus()" title="コース全体を表示">全体</button>
+          <button type="button" class="rpp-external-map" onclick="rppOpenGoogleMaps()" title="表示中の地図を Google Maps の別タブで開く" aria-label="表示中の地図を Google Maps で開く">Maps ↗</button>
           <button onclick="toggleMapFocusMode(false)" title="最大化を終了">×</button>
         </div>
         <div id="rpp-focus-times" role="group" aria-label="全画面のスタート・ゴール時刻設定">
@@ -15445,6 +15447,37 @@ body.map-focus-mode #map-stage #elev-canvas{height:clamp(28px,calc(34px * var(--
 </style>
 <script id="rpp-v951-focus-redraw">
 (function(){let was=document.body.classList.contains('map-focus-mode');new MutationObserver(()=>{const now=document.body.classList.contains('map-focus-mode');if(now===was)return;was=now;requestAnimationFrame(()=>{const d=window._dlHoverData;if(d&&typeof drawTimeCanvas==='function')drawTimeCanvas(d.tw,d.startH,d.endH,d.dist,d.moveSpd);});}).observe(document.body,{attributes:true,attributeFilter:['class']});})();
+</script>
+
+
+<style id="rpp-v952-map-link-css">
+#map-search-bar .rpp-external-map{white-space:nowrap;font-weight:750;color:#185fa5;border:1px solid #b4c8dc;flex:0 0 auto}
+body.map-focus-mode #fs-mini-panel .fs-focus-actions .rpp-external-map{white-space:nowrap;color:#b9e6ff;background:rgba(65,145,190,.24);border:1px solid rgba(144,205,240,.35)}
+body.map-focus-mode #fs-mini-panel .fs-focus-actions{flex-wrap:wrap;justify-content:center}
+.rpp-external-map:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+</style>
+<script id="rpp-v952-map-link">
+function rppGoogleMapsViewUrl(map){
+  if(!map||typeof map.getCenter!=='function')return null;
+  const center=map.getCenter();
+  if(!center)return null;
+  const lat=center.lat(),lng=center.lng();
+  if(!Number.isFinite(lat)||!Number.isFinite(lng))return null;
+  const url=new URL('https://www.google.com/maps/@');
+  url.searchParams.set('api','1');
+  url.searchParams.set('map_action','map');
+  url.searchParams.set('center',lat.toFixed(7)+','+lng.toFixed(7));
+  const zoom=map.getZoom();
+  if(Number.isFinite(zoom))url.searchParams.set('zoom',String(Math.min(21,Math.max(0,Math.round(zoom)))));
+  const type=map.getMapTypeId();
+  if(['roadmap','terrain','satellite','hybrid'].includes(type))url.searchParams.set('basemap',type==='hybrid'?'satellite':type);
+  return url.href;
+}
+function rppOpenGoogleMaps(){
+  const url=rppGoogleMapsViewUrl(typeof gmap!=='undefined'?gmap:null);
+  if(!url){alert('地図の読み込みが完了してから操作してください。');return;}
+  window.open(url,'_blank','noopener,noreferrer');
+}
 </script>
 
 </body>
