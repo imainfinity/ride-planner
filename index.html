@@ -3,7 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RIDE & RUN Planner v9.52 MAP LINK</title>
+<script id="rpp-v953-touch-init">
+(function(){
+  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints>1 && /Macintosh/i.test(navigator.userAgent)) ||
+    (navigator.maxTouchPoints>0 && matchMedia('(pointer: coarse)').matches);
+  window.rppTouchMapDevice=mobile;
+  if(mobile){
+    document.documentElement.classList.add('rpp-touch-map-device');
+    document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+    // Safari may allow page pinch even with the viewport constraint.
+    // Cancel only its native gesture default; leave map touch events intact.
+    ['gesturestart','gesturechange'].forEach(type=>document.addEventListener(type,e=>{
+      if(e.cancelable)e.preventDefault();
+    },{passive:false,capture:true}));
+  }
+})();
+</script>
+<title>RIDE & RUN Planner v9.53 TOUCH MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -943,7 +960,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.52 MAP LINK</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.53 TOUCH MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -5569,10 +5586,11 @@ function initMap(){
   const mapDiv=document.getElementById('gmap');
   if(!mapDiv) return;
 
-  const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const isMobile=window.rppTouchMapDevice===true;
   gmap=new google.maps.Map(mapDiv,{
     center:{lat:33.59,lng:130.40}, zoom:11, mapTypeId:'terrain',
-    gestureHandling: isMobile ? 'cooperative' : 'greedy',
+    gestureHandling:'greedy',
+    disableDoubleClickZoom:false,
     zoomControl:false,
     fullscreenControl:false,
     streetViewControl:false,
@@ -5615,37 +5633,86 @@ function initMap(){
   gmap.addListener('dragstart',()=>{ _mapDragged=true; });
   gmap.addListener('dragend',  ()=>{ setTimeout(()=>{ _mapDragged=false; },500); });
 
-  // スマホタッチパン検出（地図のDOMに直接付ける）
+  // Touch gestures: keep ordinary tap editing, but never add points on a
+  // pinch, drag, or double tap. Let Google Maps itself handle map zoom.
   const gmapEl=document.getElementById('gmap');
-  gmapEl.addEventListener('touchstart',(e)=>{
-    _mapDragged=false;
+  const TAP_WAIT=380, DOUBLE_WINDOW=350, DOUBLE_RADIUS=36;
+  let touchActive=false,touchMoved=false,lastTap=null,suppressUntil=0;
+  let pendingTap=null;
+  function cancelPendingTap(){
+    if(pendingTap){clearTimeout(pendingTap.timer);pendingTap=null;}
+  }
+  function blockTouchGesture(){
+    touchMoved=true;lastTap=null;suppressUntil=performance.now()+650;
+    cancelPendingTap();
+  }
+  gmapEl.addEventListener('touchstart',e=>{
+    const now=performance.now();
+    if(e.touches.length!==1){touchActive=true;blockTouchGesture();return;}
+    if(touchActive&&touchMoved){blockTouchGesture();return;}
     const t=e.touches[0];
-    _touchStartX=t.clientX;
-    _touchStartY=t.clientY;
-  },{passive:true});
-  gmapEl.addEventListener('touchmove',(e)=>{
+    const isDouble=lastTap&&now-lastTap.at<=DOUBLE_WINDOW&&
+      Math.hypot(t.clientX-lastTap.x,t.clientY-lastTap.y)<=DOUBLE_RADIUS;
+    touchActive=true;touchMoved=false;_mapDragged=false;
+    _touchStartX=t.clientX;_touchStartY=t.clientY;
+    if(isDouble){blockTouchGesture();return;}
+    // Separate, distant taps are intentional; finish the earlier tap first.
+    if(pendingTap){const previous=pendingTap;cancelPendingTap();previous.commit();}
+    suppressUntil=0;
+  },{passive:true,capture:true});
+  gmapEl.addEventListener('touchmove',e=>{
+    if(!touchActive)return;
     const t=e.touches[0];
-    const dx=Math.abs(t.clientX-_touchStartX);
-    const dy=Math.abs(t.clientY-_touchStartY);
-    if(dx>DRAG_THRESHOLD||dy>DRAG_THRESHOLD) _mapDragged=true;
-  },{passive:true});
-  gmapEl.addEventListener('touchend',()=>{
-    // タップ終了後200msでリセット（clickイベントより後）
-    setTimeout(()=>{ _mapDragged=false; },500);
-  },{passive:true});
+    if(e.touches.length!==1||!t||
+       Math.hypot(t.clientX-_touchStartX,t.clientY-_touchStartY)>DRAG_THRESHOLD){
+      blockTouchGesture();_mapDragged=true;
+    }
+  },{passive:true,capture:true});
+  gmapEl.addEventListener('touchend',e=>{
+    if(e.touches.length)return;
+    touchActive=false;
+    if(touchMoved){blockTouchGesture();}
+    else lastTap={at:performance.now(),x:_touchStartX,y:_touchStartY};
+    setTimeout(()=>{_mapDragged=false;},500);
+  },{passive:true,capture:true});
+  gmapEl.addEventListener('touchcancel',()=>{
+    touchActive=false;blockTouchGesture();setTimeout(()=>{_mapDragged=false;},500);
+  },{passive:true,capture:true});
+  gmap.addListener('dblclick',()=>{
+    if(isMobile||touchActive||lastTap)blockTouchGesture();
+  });
 
-  gmap.addListener('click',(e)=>{
-    if(window.autoLoopMapPick && window.autoLoopMapPick(e.latLng)) return;
-    if(_mapDragged) return;
+  function handleMapPoint(latLng){
+    if(window.autoLoopMapPick && window.autoLoopMapPick(latLng)) return;
     if(_routeLineTapGuard) return;
     if(window.__natureMapClickLocked) return;
-    if(_poiSelectMode) return; // POIエリア選択中はwaypoint追加をロック
+    if(_poiSelectMode) return;
     if(sharedIW&&sharedIW.getMap()){sharedIW.close();return;}
     if(_routeCalculating) return;
     if(routeMutationBlocked()) return;
-    if(_roadTraceMode) addRoadTracePoint(e.latLng);
-    else if(_forceWaypointMode) addForcedWaypoint(e.latLng);
-    else addWaypoint(e.latLng);
+    if(_roadTraceMode) addRoadTracePoint(latLng);
+    else if(_forceWaypointMode) addForcedWaypoint(latLng);
+    else addWaypoint(latLng);
+  }
+  gmap.addListener('click',e=>{
+    if(_mapDragged||touchMoved&&touchActive||performance.now()<suppressUntil||_routeLineTapGuard)return;
+    const dom=e.domEvent;
+    const touchClick=touchActive||dom?.pointerType==='touch'||dom?.sourceCapabilities?.firesTouchEvents||
+      (isMobile&&dom?.pointerType!=='mouse')||!!(lastTap&&performance.now()-lastTap.at<500);
+    if(!touchClick){handleMapPoint(e.latLng);return;}
+    const latLng=e.latLng;
+    if(pendingTap){
+      // A second click within one tap window may be a double tap.
+      // Nearby touches have already cancelled the pending point above.
+      cancelPendingTap();
+    }
+    const job={timer:0,commit:()=>handleMapPoint(latLng)};
+    pendingTap=job;
+    job.timer=setTimeout(()=>{
+      if(pendingTap!==job)return;
+      pendingTap=null;
+      if(!touchMoved&&performance.now()>=suppressUntil)job.commit();
+    },TAP_WAIT);
   });
 
   // 右クリック → 確認ダイアログ（PC：既存地点間に挿入したい場合）
@@ -15479,6 +15546,14 @@ function rppOpenGoogleMaps(){
   window.open(url,'_blank','noopener,noreferrer');
 }
 </script>
+
+
+<style id="rpp-v953-touch-map-css">
+/* Mobile browser gestures must not resize the app. Keep scrolling outside the map. */
+html.rpp-touch-map-device,html.rpp-touch-map-device body{touch-action:pan-x pan-y}
+html.rpp-touch-map-device #gmap{touch-action:none!important}
+html.rpp-touch-map-device button,html.rpp-touch-map-device a{touch-action:manipulation}
+</style>
 
 </body>
 </html>
