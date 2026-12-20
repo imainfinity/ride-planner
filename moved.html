@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://ride-planner.imainfinity.workers.dev/">
+<title>RIDE &amp; RUN Planner — 移転のお知らせ</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:light;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#182524;background:#f0f4f2}
+body{min-height:100vh;min-height:100svh;margin:0;display:grid;place-items:center;padding:24px}
+main{width:min(100%,460px);background:#fff;border:1px solid #dbe4df;border-radius:18px;padding:clamp(24px,6vw,40px);box-shadow:0 14px 40px #1c403012}
+.brand{font-weight:800;font-size:16px;letter-spacing:.015em;color:#14564b;margin:0 0 24px}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.35;margin:0 0 14px}
+p{line-height:1.75;font-size:15px;color:#485953;margin:0 0 18px}
+a.cta{display:block;text-align:center;padding:15px 12px;border-radius:10px;background:#125b4e;color:white;font-weight:750;text-decoration:none}
+a.cta:focus-visible{outline:3px solid #2879df;outline-offset:4px}
+.url{display:block;overflow-wrap:anywhere;font-size:12px;margin:10px 0 20px;color:#5d6c66;text-align:center}
+.note{border-top:1px solid #e0e7e3;padding-top:16px;font-size:13px;margin:0}
+#countdown{font-size:14px;text-align:center;margin:13px 0 17px;color:#36594c;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<p class="brand">RIDE &amp; RUN Planner</p>
+<h1>サービス移転のお知らせ</h1>
+<p>旧サイトでのサービス提供を終了しました。今後は新しいCloudflare版をご利用ください。</p>
+<a class="cta" id="new-site" href="https://ride-planner.imainfinity.workers.dev/">新しいRIDE Plannerを開く →</a>
+<span class="url">ride-planner.imainfinity.workers.dev</span>
+<p id="countdown" hidden></p>
+<p class="note">旧サイトのブックマークは新しいURLに変更してください。旧サイト内に保存した設定やデータは自動で引き継がれません。</p>
+</main>
+<script>
+(function(){
+  const dest=new URL('https://ride-planner.imainfinity.workers.dev/');
+  dest.search=location.search;dest.searchParams.delete('legacy');dest.hash=location.hash;
+  const link=document.getElementById('new-site');
+  link.href=dest.href;
+  const countdown=document.getElementById('countdown');
+  countdown.hidden=false;
+  let remaining=10;
+  function tick(){
+    countdown.textContent=remaining+'秒後に新サイトへ自動移動します';
+    if(remaining===0){location.replace(dest.href);return;}
+    remaining--;setTimeout(tick,1000);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

@@ -2,15 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script id="rpp-v956-legacy-redirect">
+<script id="rpp-v957-legacy-move">
 (function(){
-  // Only redirect the retired GitHub Pages Planner entry point.
   const here=window.location;
   if(here.hostname!=='imainfinity.github.io' ||
      !['/ride-planner','/ride-planner/','/ride-planner/index.html'].includes(here.pathname)) return;
-  // Explicit recovery link for settings or GPX data saved on the old origin.
-  if(/(?:^|[?&])legacy=1(?:&|$)/.test(here.search)) return;
-  here.replace('https://ride-planner.imainfinity.workers.dev/'+here.search+here.hash);
+  here.replace('/ride-planner/moved.html'+here.search+here.hash);
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.56 COMPACT MAP</title>
+<title>RIDE & RUN Planner v9.57 COMPACT MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -974,7 +971,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.56 COMPACT MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.57 COMPACT MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
