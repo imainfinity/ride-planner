@@ -20,7 +20,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.53 TOUCH MAP</title>
+<title>RIDE & RUN Planner v9.54 COMPACT MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -76,7 +76,8 @@ body.sp-mode #mcp-sidebar{display:none !important}
 body.sp-mode .app-body{display:block}
 body.sp-mode .ride-map-col{padding:4px}
 body.sp-mode .ride-settings-col{border-top:2px solid var(--border2);padding:8px;background:var(--bg)}
-body.sp-mode #gmap{height:72svh !important;min-height:360px}
+/* Normal mobile layout only: reserve more space for planning controls. */
+body.sp-mode:not(.pc-mode):not(.map-focus-mode) #gmap{height:56vh!important;height:56svh!important;min-height:340px!important}
 body.sp-mode #drawer-toggle{display:flex;align-items:center;justify-content:center;gap:6px;
   width:100%;padding:8px;background:var(--bg2);border:none;border-radius:var(--rs);
   font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;margin-bottom:6px;font-family:inherit}
@@ -332,7 +333,6 @@ body.pc-mode .ride-settings-col{padding-top:0}
   .locked-sub{display:none!important}
   .course-setting-tile{grid-column:span 1;min-width:0!important}
   .course-setting-tile .locked-value{font-size:12px!important}
-  body.sp-mode #gmap{height:72vh!important;min-height:430px!important}
   #map-search-bar input{font-size:12px!important;padding:6px 8px!important}
   #map-search-bar button{font-size:11px!important;padding:6px 9px!important}
 }
@@ -960,7 +960,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.53 TOUCH MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.54 COMPACT MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
