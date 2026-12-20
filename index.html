@@ -28,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.58 FIT MAP</title>
+<title>RIDE & RUN Planner v9.59 AUTO FIT</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -971,7 +971,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.58 FIT MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.59 AUTO FIT</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -4545,44 +4545,91 @@ function updateFsMiniPanel(){
   }
 }
 
-/* Fit the ENTIRE route in a visible map rectangle, never behind the floating elevation bar.
-   Because the bar spans the map width, the usable area is EITHER above OR below it;
-   merely padding around its centre would still hide some route points. */
-function routeFitPaddingAroundElevation(){
-  const mapEl=document.getElementById('gmap');
+/* Fit the complete route inside the largest usable rectangle between visible map controls.
+   Score free rectangles using the route's projected aspect ratio, not just viewport area. */
+function routeFitSafeRectangle(width,height,visible,obstacles,aspect=1){
+  const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+  const L=clamp(visible.left,0,width),R=clamp(visible.right,0,width);
+  const T=clamp(visible.top,0,height),B=clamp(visible.bottom,0,height);
+  if(R-L<24||B-T<24)return null;
+  const blocks=obstacles.map(o=>({
+    left:clamp(o.left,L,R),right:clamp(o.right,L,R),
+    top:clamp(o.top,T,B),bottom:clamp(o.bottom,T,B)
+  })).filter(o=>o.right>o.left&&o.bottom>o.top);
+  const xs=[...new Set([L,R,...blocks.flatMap(o=>[o.left,o.right])])].sort((a,b)=>a-b);
+  aspect=Number.isFinite(aspect)?clamp(aspect,.05,20):1;
+  let best=null,preferred=null;
+  const minW=Math.min(100,(R-L)*.4),minH=Math.min(100,(B-T)*.4);
+  function better(next,prev){return !prev||next.scale>prev.scale+.01||(Math.abs(next.scale-prev.scale)<=.01&&next.area>prev.area);}
+  function consider(left,right,top,bottom){
+    const w=right-left,h=bottom-top;
+    if(w<24||h<24)return;
+    const scale=Math.min(w/aspect,h),area=w*h;
+    const next={left,right,top,bottom,scale,area};
+    if(better(next,best))best=next;
+    if(w>=minW&&h>=minH&&better(next,preferred))preferred=next;
+  }
+  for(let i=0;i<xs.length-1;i++)for(let j=i+1;j<xs.length;j++){
+    const left=xs[i],right=xs[j];
+    if(right-left<24)continue;
+    const hits=blocks.filter(o=>o.left<right&&o.right>left).sort((a,b)=>a.top-b.top);
+    let y=T;
+    for(const o of hits){
+      if(o.top>y)consider(left,right,y,o.top);
+      y=Math.max(y,o.bottom);
+      if(y>=B)break;
+    }
+    if(y<B)consider(left,right,y,B);
+  }
+  return preferred||best;
+}
+function routeFitProjectedAspect(bounds){
+  if(!bounds)return 1;
+  const ne=bounds.getNorthEast(),sw=bounds.getSouthWest();
+  const deg=Math.PI/180;
+  const merc=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,lat))*deg/2));
+  let dx=Math.abs(ne.lng()-sw.lng());dx=Math.min(dx,360-dx)*deg;
+  const dy=Math.abs(merc(ne.lat())-merc(sw.lat()));
+  return dx/Math.max(dy,1e-8);
+}
+function routeFitPaddingAroundElevation(bounds){
+  const mapEl=document.getElementById('gmap'),stage=document.getElementById('map-stage');
   const H=mapEl?.clientHeight||0,W=mapEl?.clientWidth||0;
-  const side=Math.max(20,Math.min(64,Math.round(W*.035)));
-  const fallback={top:52,right:side,bottom:38,left:side};
-  if(!H)return fallback;
-  const mapRect=mapEl.getBoundingClientRect();
-  // The elevation and daylight strips both occupy the full width of the map.
-  // Choose the largest unobstructed vertical band rather than hiding the route under either.
-  const blocked=[];
-  ['elev-wrap','daylight-panel'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(!el||el.parentElement?.id!=='map-stage'||getComputedStyle(el).display==='none')return;
-    const r=el.getBoundingClientRect();
-    if(r.height<10||r.bottom<=mapRect.top||r.top>=mapRect.bottom)return;
-    blocked.push([Math.max(0,r.top-mapRect.top),Math.min(H,r.bottom-mapRect.top)]);
-  });
-  if(!blocked.length)return fallback;
-  blocked.sort((a,b)=>a[0]-b[0]);
-  const intervals=[];
-  blocked.forEach(([a,b])=>{
-    if(intervals.length && a<=intervals[intervals.length-1][1]+1){
-      intervals[intervals.length-1][1]=Math.max(b,intervals[intervals.length-1][1]);
-    }else intervals.push([a,b]);
-  });
-  const free=[];
-  let previous=0;
-  for(const [a,b] of intervals){if(a>previous)free.push([previous,a]);previous=Math.max(previous,b);}
-  if(previous<H)free.push([previous,H]);
-  if(!free.length)return fallback;
-  free.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));
-  const [from,to]=free[0];
-  const padTop=Math.ceil(from+18),padBottom=Math.ceil(H-to+18);
-  if(H-padTop-padBottom<Math.min(125,H*.27))return fallback;
-  return {top:padTop,right:side,bottom:padBottom,left:side};
+  if(!H||!W||!stage)return null;
+  const mapRect=mapEl.getBoundingClientRect(),edge=18,buffer=15;
+  const sp=document.body.classList.contains('sp-mode')&&!document.body.classList.contains('pc-mode');
+  const focus=document.body.classList.contains('map-focus-mode');
+  const visible={left:edge,right:W-edge,top:edge,bottom:H-edge};
+  // When a mobile map is partly scrolled offscreen, use only its visible part.
+  if(sp||focus){
+    const vv=window.visualViewport,viewTop=vv?.offsetTop||0,viewLeft=vv?.offsetLeft||0;
+    const viewBottom=viewTop+(vv?.height||innerHeight),viewRight=viewLeft+(vv?.width||innerWidth);
+    const top=Math.max(0,viewTop-mapRect.top),bottom=Math.min(H,viewBottom-mapRect.top);
+    const left=Math.max(0,viewLeft-mapRect.left),right=Math.min(W,viewRight-mapRect.left);
+    if(bottom-top>=100&&right-left>=100){
+      visible.top=Math.max(visible.top,top+edge);visible.bottom=Math.min(visible.bottom,bottom-edge);
+      visible.left=Math.max(visible.left,left+edge);visible.right=Math.min(visible.right,right-edge);
+    }
+  }
+  const obstacles=[];
+  function add(el,allowOutside=false){
+    if(!el||(!allowOutside&&!stage.contains(el)))return;
+    const style=getComputedStyle(el),r=el.getBoundingClientRect();
+    if(style.display==='none'||style.visibility==='hidden'||style.opacity==='0'||r.width<2||r.height<2)return;
+    if(r.right<=mapRect.left||r.left>=mapRect.right||r.bottom<=mapRect.top||r.top>=mapRect.bottom)return;
+    obstacles.push({left:r.left-mapRect.left-buffer,right:r.right-mapRect.left+buffer,
+                    top:r.top-mapRect.top-buffer,bottom:r.bottom-mapRect.top+buffer});
+  }
+  ['elev-wrap','daylight-panel','fs-mini-panel','mobile-map-data-dock','goal-flag-btn','route-restriction-alert','river-control-bar'].forEach(id=>add(document.getElementById(id)));
+  stage.querySelectorAll('.map-float-stack').forEach(el=>add(el));
+  // The two zoom buttons are in their own map-local wrapper.
+  const zoom=[...stage.querySelectorAll('button')].find(el=>el.textContent.trim()==='＋'&&el.parentElement?.style.right==='10px');
+  if(zoom)add(zoom.parentElement);
+  if(!focus&&sp){add(document.querySelector('header'),true);add(document.getElementById('mcp-bar'),true);}
+  if(!obstacles.length&&!sp&&!focus)return {top:52,right:Math.max(20,Math.min(64,Math.round(W*.035))),bottom:38,left:Math.max(20,Math.min(64,Math.round(W*.035)))};
+  const rect=routeFitSafeRectangle(W,H,visible,obstacles,routeFitProjectedAspect(bounds));
+  if(!rect)return null;
+  return {top:Math.ceil(rect.top),right:Math.ceil(W-rect.right),bottom:Math.ceil(H-rect.bottom),left:Math.ceil(rect.left)};
 }
 function fitRouteInFocus(silent=false){
   if(!gmap||!window.google||!google.maps) return;
@@ -4597,9 +4644,10 @@ function fitRouteInFocus(silent=false){
   }
   const bounds=new google.maps.LatLngBounds();
   path.forEach(point=>point&&bounds.extend(point));
-  const padding=routeFitPaddingAroundElevation();
-  try{gmap.fitBounds(bounds,padding);}
-  catch(e){gmap.fitBounds(bounds,70);}
+  if(bounds.isEmpty())return;
+  const padding=routeFitPaddingAroundElevation(bounds);
+  if(!padding){if(!silent)notifyRouteEdit('表示領域が狭いため、パネルを閉じて全体表示してください');return;}
+  try{gmap.fitBounds(bounds,padding);}catch(e){console.warn('Route fit failed',e);}
 }
 let _routeElevationFitTimer=0;
 // 通常の地点追加・経路再計算では地図の中心と縮尺を変えない。
@@ -14270,7 +14318,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
    queuePosition();
    try{syncDaylightRouteColors();}catch(err){}
  }
- function close(){active=null;drag=null;sync()}
+ function close(refit=true){const changed=active!==null;active=null;drag=null;sync();if(changed&&refit)scheduleRouteFitAroundElevation();}
  function toggle(which){
    if(!isPhone())return;
    if(which==='elev'&&!profileAvailable()){
@@ -14278,6 +14326,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
      return;
    }
    active=active===which?null:which;drag=null;sync();
+   scheduleRouteFitAroundElevation();
    if(active==='day')requestAnimationFrame(()=>{
      if(typeof renderDaylight==='function')renderDaylight();
      if(typeof renderLinkedRouteProgress==='function')renderLinkedRouteProgress('mobile-dock');
@@ -14312,7 +14361,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
      select('elev-location').value=prefs[editorMode].elev;
    }
    function open(){editorMode=mode();refresh();backdrop.classList.add('is-open');select('done').focus()}
-   function closeEditor(){backdrop.classList.remove('is-open');save();queuePosition()}
+   function closeEditor(){backdrop.classList.remove('is-open');save();queuePosition();if(active)scheduleRouteFitAroundElevation();}
    select('normal').addEventListener('click',()=>{editorMode='normal';refresh()});
    select('focus').addEventListener('click',()=>{editorMode='focus';refresh()});
    for(const [id,key] of [['dock-location','dock'],['day-location','day'],['elev-location','elev']]){
@@ -14352,7 +14401,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
        prefs[m][which+'Ratio']=clamp((drag.top-drag.min)/(drag.max-drag.min),0,1);
        prefs[m][which]='custom';save();
      }
-     drag=null;queuePosition();
+     drag=null;queuePosition();scheduleRouteFitAroundElevation();
    },true);
  }
  function init(){
@@ -14390,7 +14439,7 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
    lastMode=mode();
    new MutationObserver(()=>{
      const current=mode();
-     if(current!==lastMode){lastMode=current;close()}
+     if(current!==lastMode){lastMode=current;close(false)}
      sync();queuePosition();
    }).observe(document.body,{attributes:true,attributeFilter:['class']});
    new MutationObserver(()=>{
@@ -14401,7 +14450,10 @@ body.pc-mode #locked-course-panel>.route-register-top{display:none!important}
    bindPanelDrag('dl-overlay-grip','daylight-panel','day');
    bindPanelDrag('elev-drag-grip','elev-wrap','elev');
    window.addEventListener('scroll',queuePosition,{passive:true});
-   window.addEventListener('resize',queuePosition,{passive:true});
+   window.addEventListener('resize',()=>{queuePosition();if(active)scheduleRouteFitAroundElevation();},{passive:true});
+   document.addEventListener('click',e=>{
+     if(active&&e.target.closest?.('#dl-view-toggle,#dl-settings-toggle,#dl-overlay-reset,#elev-position-reset,.rpp-overlay-size-btn'))scheduleRouteFitAroundElevation();
+   },true);
    window.visualViewport?.addEventListener('scroll',queuePosition,{passive:true});
    window.visualViewport?.addEventListener('resize',queuePosition,{passive:true});
    if(typeof ResizeObserver==='function'){
