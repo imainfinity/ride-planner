@@ -28,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.57 COMPACT MAP</title>
+<title>RIDE & RUN Planner v9.58 FIT MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -971,7 +971,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.57 COMPACT MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.58 FIT MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -15572,5 +15572,71 @@ html.rpp-touch-map-device #gmap{touch-action:none!important}
 html.rpp-touch-map-device button,html.rpp-touch-map-device a{touch-action:manipulation}
 </style>
 
+<style id="rpp-v958-contained-map-rails">
+/* Mobile map height stays compact; both command rails have their own bounded scroll area. */
+body.sp-mode:not(.pc-mode):not(.map-focus-mode) #gmap{
+  height:60vh!important;height:60svh!important;min-height:360px!important
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating{
+  bottom:8px;min-height:0;box-sizing:border-box;
+  align-items:flex-start;pointer-events:none
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-float-stack{
+  width:54px;min-width:54px;min-height:0;box-sizing:border-box;
+  padding:2px 3px 4px;gap:3px;align-items:center;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:rgba(30,41,59,.65) transparent
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-poi-stack{
+  margin-top:52px;max-height:calc(100% - 52px - 48px)
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-route-stack{
+  max-height:calc(100% - 92px)
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-float-stack > *{
+  flex-shrink:0
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-float-stack-label{
+  position:sticky;top:0;z-index:2;width:100%;white-space:nowrap;
+  background:#26323b;line-height:1.2;box-shadow:0 1px 4px #0003
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-float-stack-label::after{
+  content:' ↕';font-size:8px
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .poi-float-btn{
+  width:40px;min-height:39px;flex-shrink:0;border-radius:7px;
+  font-size:17px;touch-action:pan-y
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .poi-float-btn div{
+  font-size:8px;line-height:1.1
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .poi-range-quick{
+  width:40px!important;min-width:40px!important;height:37px!important;min-height:37px!important
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-gpx-action-pair{
+  flex-direction:column;align-items:center;align-self:center;width:40px;gap:3px
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating .map-gpx-action-pair > .poi-float-btn{
+  flex:0 0 auto
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating #map-focus-toggle{
+  position:sticky;bottom:0;z-index:2;background:#fff
+}
+body.sp-mode:not(.pc-mode) #map-stage #map-poi-floating #map-focus-toggle.map-focus-active{
+  background:#2563eb
+}
+body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating{
+  bottom:max(8px,env(safe-area-inset-bottom))!important
+}
+body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating .map-poi-stack{
+  margin-top:0!important;max-height:calc(100% - 48px)
+}
+@media(max-width:350px){
+  body.sp-mode:not(.pc-mode):not(.map-focus-mode) #map-stage #map-poi-floating .map-route-stack{
+    margin-top:52px;max-height:calc(100% - 52px - 92px)
+  }
+}
+</style>
 </body>
 </html>
