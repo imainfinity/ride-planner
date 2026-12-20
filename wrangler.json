@@ -1,0 +1,10 @@
+{
+  "name": "ride-planner",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist"
+  },
+  "build": {
+    "command": "mkdir -p dist && cp index.html maptest.html vocab.json privacy.html terms.html dist/"
+  }
+}
