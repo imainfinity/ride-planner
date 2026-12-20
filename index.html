@@ -28,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.63 MY DRIVE</title>
+<title>RIDE & RUN Planner v9.64 MY DRIVE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -971,8 +971,9 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.63 MY DRIVE</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.64 MY DRIVE</span></h1>
   <span class="sub">Google Maps ルート連携</span>
+  <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
 
@@ -1779,6 +1780,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
     <button class="bs" onclick="calc()">再計算</button>
     <span class="sm" id="r-saved"></span>
   </div>
+<nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
 </div><!-- /drawer-content -->
 </div><!-- /ride-settings-col -->
 
@@ -15703,6 +15705,7 @@ body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating .map-poi-
  <button type="button" id="rpp-drive-save" class="primary">Google Drive に保存</button>
  <div class="rpp-drive-header"><b>保存済みルート</b><button type="button" id="rpp-drive-refresh">更新</button></div>
  <p id="rpp-drive-status" role="status" aria-live="polite"></p><div id="rpp-drive-list"></div>
+ <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
  <div class="rpp-drive-actions rpp-drive-offline"><button type="button" id="rpp-drive-gpx">GPX保存</button><button type="button" id="rpp-drive-gpx-load">GPX読込</button><button type="button" id="rpp-drive-local">ブラウザ内保存</button></div>
 </dialog>
 <style id="rpp-drive-css">
@@ -16044,6 +16047,17 @@ button.bs.rpp-drive-primary:focus-visible,.map-gpx-action-pair>.cmd-gpx-save.rpp
 }
 .map-gpx-action-pair>.cmd-gpx-save.rpp-drive-float span{font-size:19px;line-height:1}
 .map-gpx-action-pair>.cmd-gpx-save.rpp-drive-float div{color:#fff!important;font-weight:900}
+</style>
+<style id="rpp-v964-legal">
+.rpp-legal-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:11px;line-height:1.5;padding:8px 0;color:var(--text2)}
+.rpp-legal-links a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+header .rpp-legal-links{color:#dce4eb;margin-left:auto;padding:0;font-size:10px;gap:12px;white-space:nowrap}
+header:has(.rpp-legal-links) #layout-toggle{margin-left:5px}
+#drawer-content>.rpp-legal-links{margin-top:10px;border-top:1px solid var(--border2)}
+#rpp-drive-dialog .rpp-legal-links{color:#155cbe;justify-content:flex-start}
+body.sp-mode header .rpp-legal-links{display:none}
+body.sp-mode header #layout-toggle{margin-left:auto}
+@media(max-width:900px){header .rpp-legal-links{display:none}header #layout-toggle{margin-left:auto!important}}
 </style>
 </body>
 </html>
