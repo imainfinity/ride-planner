@@ -28,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.60 MY ROUTES</title>
+<title>RIDE & RUN Planner v9.61 PC CLEAN MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -971,7 +971,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.60 MY ROUTES</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.61 PC CLEAN MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -10090,13 +10090,14 @@ function setPCHeights(){
   var tabs=document.querySelector('.tabs');
   var hH=header?header.offsetHeight:44;
   var tH=tabs?tabs.offsetHeight:44;
-  var avail=window.innerHeight-hH-tH;
+  var top=mapCol?mapCol.getBoundingClientRect().top+window.scrollY:hH+tH;
+  var avail=Math.max(340,Math.floor(window.innerHeight-top));
   if(settingsCol) settingsCol.style.height=avail+'px';
   if(mapCol) mapCol.style.height=avail+'px';
   if(gmapEl){
     var sbEl=document.getElementById('map-search-bar');
     var sbH=sbEl?sbEl.offsetHeight+2:40;
-    gmapEl.style.height=Math.max(400,avail-sbH)+'px';
+    gmapEl.style.height=Math.max(240,avail-sbH)+'px';
   }
 }
 window.addEventListener('load',function(){ setTimeout(setPCHeights,100); });
@@ -10109,20 +10110,21 @@ function toggleLayout(){
   if(body.classList.contains('pc-mode')){
     body.classList.replace('pc-mode','sp-mode');
     if(btn) btn.textContent='🖥 PC表示';
-    localStorage.setItem('rpp_layout','sp');
+    try{sessionStorage.setItem('rpp_layout_v961','sp');}catch(e){}
     setPCHeights();
   } else {
     body.classList.replace('sp-mode','pc-mode');
     if(btn) btn.textContent='📱 スマホ';
-    localStorage.setItem('rpp_layout','pc');
+    try{sessionStorage.setItem('rpp_layout_v961','pc');}catch(e){}
     setTimeout(setPCHeights,50);
   }
   if(typeof gmap!=='undefined'&&gmap) setTimeout(function(){ google.maps.event.trigger(gmap,'resize'); },100);
 }
 (function(){
-  var saved=localStorage.getItem('rpp_layout');
-  // デフォルトはsp-mode。pcを明示選択した場合のみpc-modeに
-  if(saved==='pc'){
+  var saved=null;try{saved=sessionStorage.getItem('rpp_layout_v961');}catch(e){}
+  // 新しいタブでは端末に合わせる。手動切替はそのタブ内で維持。
+  var desktop=window.matchMedia('(min-width: 769px) and (pointer: fine)').matches;
+  if(saved==='pc'||(saved!=='sp'&&desktop)){
     document.body.classList.replace('sp-mode','pc-mode');
     var btn=document.getElementById('layout-toggle');
     if(btn) btn.textContent='📱 スマホ';
@@ -13388,7 +13390,8 @@ body.map-focus-mode #elev-wrap {bottom:var(--elev-user-bottom,0px)!important;}
     const grip=el('elev-drag-grip'),reset=el('elev-position-reset'),wrap=el('elev-wrap');
     if(!grip||!wrap)return;
     grip.addEventListener('pointerdown',e=>{
-      if(e.target.closest('#elev-position-reset, #elev-fit-route')||e.button!==0)return;
+      if(document.body.classList.contains('pc-mode')&&!document.body.classList.contains('map-focus-mode'))return;
+      if(e.target.closest('button')||e.button!==0)return;
       e.preventDefault();e.stopPropagation();
       dragging={id:e.pointerId,y:e.clientY,at:parseFloat(wrap.style.bottom)||0};
       grip.setPointerCapture(e.pointerId);wrap.classList.add('dragging');
@@ -13407,7 +13410,7 @@ body.map-focus-mode #elev-wrap {bottom:var(--elev-user-bottom,0px)!important;}
     grip.addEventListener('pointerup',finish);
     grip.addEventListener('pointercancel',finish);
     grip.addEventListener('keydown',e=>{
-      if(e.target!==grip)return;
+      if(e.target!==grip||document.body.classList.contains('pc-mode')&&!document.body.classList.contains('map-focus-mode'))return;
       if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
       e.preventDefault();
       const max=maxBottom();
@@ -15894,5 +15897,75 @@ $('rpp-drive-local').addEventListener('click',()=>{dialog.close();showSaveDialog
 render();update();
 })();
 </script>
+
+<style id="rpp-v961-desktop-dock">
+#rpp-pc-dock{display:none}
+body.pc-mode:not(.map-focus-mode) .ride-map-col{min-width:0;overflow-y:auto}
+body.pc-mode:not(.map-focus-mode) #map-panel{height:100%;min-height:340px;display:flex;flex-direction:column;min-width:0}
+body.pc-mode:not(.map-focus-mode) #map-search-bar{flex:0 0 auto}
+body.pc-mode:not(.map-focus-mode) #map-stage{flex:1 1 0;min-height:240px;min-width:0}
+body.pc-mode:not(.map-focus-mode) #map-stage #gmap{height:100%!important;min-height:0!important;border-radius:0}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock{display:flex;flex-direction:column;flex:0 0 auto;min-width:0;background:var(--bg);border-top:1px solid var(--border2);color:var(--text)}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-wrap{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;z-index:auto!important;pointer-events:auto!important;box-shadow:none!important;margin:0!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-drag-grip{height:auto!important;min-height:27px;justify-content:flex-start;flex-wrap:wrap;gap:5px;padding:3px 8px;background:var(--bg2)!important;color:var(--text)!important;border-radius:0;cursor:default;touch-action:auto}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .elev-grip-lines,body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-position-reset{display:none!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .elev-grip-label{font-size:0!important;margin-right:auto}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .elev-grip-label::after{content:'標高プロファイル';font-size:11px;font-weight:800}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #route-info{background:var(--bg)!important;backdrop-filter:none!important;padding:3px 6px!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .ri-chip{background:var(--bg2);border:1px solid var(--border);padding:2px 5px;gap:4px}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .ri-cl{color:var(--text2)}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .ri-cv{color:var(--text)}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-canvas{background:#f2f6fa!important;backdrop-filter:none!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-jump-to-point,body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-fit-route,body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .rpp-overlay-size-btn{background:var(--bg)!important;border:1px solid var(--border2)!important;color:var(--text)!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .rpp-overlay-size-label{color:var(--text)!important}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot{min-height:26px;padding:3px 8px;display:flex;gap:8px;align-items:center;overflow-x:auto;border-bottom:1px solid var(--border);white-space:nowrap;font-size:10px;color:var(--text2)}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #map-hover{position:static!important;inset:auto!important;transform:none!important;width:auto!important;max-width:none!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:9px;background:transparent!important;color:var(--text)!important;padding:0!important;box-shadow:none!important;backdrop-filter:none!important;font-weight:700;pointer-events:none}
+body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #mh-time{color:#986018!important}
+@media(prefers-color-scheme:dark){body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-canvas{background:#152435!important}body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #mh-time{color:#fde68a!important}}
+</style>
+<script id="rpp-v961-desktop-dock-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ const stage=$('map-stage'),panel=$('map-panel'),elev=$('elev-wrap'),hover=$('map-hover'),grip=$('elev-drag-grip');
+ if(!stage||!panel||!elev||!hover||!grip)return;
+ const elevHome=document.createComment('elevation mobile anchor'),hoverHome=document.createComment('hover mobile anchor');
+ elev.before(elevHome);hover.before(hoverHome);
+ const dock=document.createElement('div');dock.id='rpp-pc-dock';
+ const slot=document.createElement('div');slot.id='rpp-pc-hover-slot';
+ const label=document.createElement('b');label.textContent='地点情報';slot.append(label);dock.append(slot);stage.after(dock);
+ const orig={role:grip.getAttribute('role'),tab:grip.getAttribute('tabindex'),title:grip.title,label:grip.getAttribute('aria-label')};
+ let previous=null,frame=0,lastW=0,lastH=0,lastDockH=0;
+ const desktop=()=>document.body.classList.contains('pc-mode')&&!document.body.classList.contains('map-focus-mode');
+ function redraw(){
+  frame=0;if(!desktop())return;
+  const w=stage.clientWidth,h=stage.clientHeight,dh=dock.offsetHeight;
+  if(w===lastW&&h===lastH&&dh===lastDockH)return;
+  const dockChanged=lastDockH!==dh&&lastH>0;lastW=w;lastH=h;lastDockH=dh;
+  try{if(gmap&&window.google?.maps)google.maps.event.trigger(gmap,'resize');}catch(e){}
+  try{if(lastElevResults?.length&&getComputedStyle(elev).display!=='none')drawElevProfile(lastElevResults);}catch(e){}
+  if(dockChanged&&lastRoutePath?.length&&typeof scheduleRouteFitAroundElevation==='function')scheduleRouteFitAroundElevation();
+ }
+ function queue(){if(!frame)frame=requestAnimationFrame(redraw);}
+ function sync(){
+  const pc=desktop();if(pc===previous)return;previous=pc;
+  if(pc){
+    dock.append(elev);slot.append(hover);
+    elev.classList.remove('mobile-overlay-expanded');
+    grip.removeAttribute('role');grip.removeAttribute('tabindex');grip.removeAttribute('aria-valuemin');grip.removeAttribute('aria-valuemax');grip.removeAttribute('aria-valuenow');grip.setAttribute('aria-label','標高プロファイル');grip.title='';
+    if(typeof setPCHeights==='function')setPCHeights();
+    lastW=lastH=lastDockH=0;queue();
+  }else{
+    elevHome.after(elev);hoverHome.after(hover);
+    grip.setAttribute('role',orig.role);grip.setAttribute('tabindex',orig.tab);grip.setAttribute('aria-valuemin','0');grip.setAttribute('aria-valuemax','100');grip.setAttribute('aria-valuenow','0');grip.setAttribute('aria-label',orig.label);grip.title=orig.title;
+  }
+ }
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(queue);ro.observe(stage);ro.observe(dock);}
+ window.addEventListener('resize',queue,{passive:true});
+ window.addEventListener('load',()=>{sync();queue();},{once:true});
+ sync();
+})();
+</script>
+
 </body>
 </html>
