@@ -20,7 +20,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.54 COMPACT MAP</title>
+<title>RIDE & RUN Planner v9.55 COMPACT MAP</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -76,6 +76,9 @@ body.sp-mode #mcp-sidebar{display:none !important}
 body.sp-mode .app-body{display:block}
 body.sp-mode .ride-map-col{padding:4px}
 body.sp-mode .ride-settings-col{border-top:2px solid var(--border2);padding:8px;background:var(--bg)}
+/* Mobile columns follow their content rather than stale PC inline heights. */
+body.sp-mode:not(.pc-mode):not(.map-focus-mode) .ride-map-col,
+body.sp-mode:not(.pc-mode):not(.map-focus-mode) .ride-settings-col{height:auto!important;min-height:0!important}
 /* Normal mobile layout only: reserve more space for planning controls. */
 body.sp-mode:not(.pc-mode):not(.map-focus-mode) #gmap{height:56vh!important;height:56svh!important;min-height:340px!important}
 body.sp-mode #drawer-toggle{display:flex;align-items:center;justify-content:center;gap:6px;
@@ -960,7 +963,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.54 COMPACT MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.55 COMPACT MAP</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -10017,16 +10020,21 @@ updateDialDisplay('start');
 
 // ══ PC高さ管理 ══
 function setPCHeights(){
-  if(window.innerWidth<=768) return;
+  var settingsCol=document.querySelector('.ride-settings-col');
+  var mapCol=document.querySelector('.ride-map-col');
+  var gmapEl=document.getElementById('gmap');
+  if(document.body.classList.contains('map-focus-mode')) return;
+  if(!document.body.classList.contains('pc-mode')||window.innerWidth<=768){
+    if(settingsCol) settingsCol.style.removeProperty('height');
+    if(mapCol) mapCol.style.removeProperty('height');
+    if(gmapEl) gmapEl.style.height='400px';
+    return;
+  }
   var header=document.querySelector('header');
   var tabs=document.querySelector('.tabs');
   var hH=header?header.offsetHeight:44;
   var tH=tabs?tabs.offsetHeight:44;
   var avail=window.innerHeight-hH-tH;
-  var settingsCol=document.querySelector('.ride-settings-col');
-  var mapCol=document.querySelector('.ride-map-col');
-  var gmapEl=document.getElementById('gmap');
-  var searchBar=document.getElementById('map-panel');
   if(settingsCol) settingsCol.style.height=avail+'px';
   if(mapCol) mapCol.style.height=avail+'px';
   if(gmapEl){
@@ -10046,6 +10054,7 @@ function toggleLayout(){
     body.classList.replace('pc-mode','sp-mode');
     if(btn) btn.textContent='🖥 PC表示';
     localStorage.setItem('rpp_layout','sp');
+    setPCHeights();
   } else {
     body.classList.replace('sp-mode','pc-mode');
     if(btn) btn.textContent='📱 スマホ';
