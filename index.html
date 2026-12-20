@@ -28,7 +28,7 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.61 PC CLEAN MAP</title>
+<title>RIDE & RUN Planner v9.62 MY DRIVE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -971,7 +971,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.61 PC CLEAN MAP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.62 MY DRIVE</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
@@ -15695,8 +15695,9 @@ body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating .map-poi-
 </style>
 <dialog id="rpp-drive-dialog" aria-labelledby="rpp-drive-title">
  <div class="rpp-drive-header"><strong id="rpp-drive-title">ルート保存・読込</strong><button type="button" id="rpp-drive-close" aria-label="閉じる">×</button></div>
- <div class="rpp-drive-privacy"><b>🔒 保存先はご自身のGoogle Drive</b><p>ルートはあなたのDrive内のアプリ専用領域へ直接保存されます。運営側のサーバーには保存せず、運営者が閲覧するための管理機能もありません。Drive内の他のファイルにはアクセスしません。</p><p>経路計算時はGoogle Mapsを利用します。保存した経由地点から再計算するため、以前と経路が変わる場合があります。</p></div>
+ <div class="rpp-drive-privacy"><b>🔒 保存先はご自身のGoogle Drive</b><p>マイドライブの「RIDE &amp; RUN Planner」にルートを直接保存します。運営側のサーバーには保存せず、運営者が閲覧するための管理機能もありません。アクセス権限はこのアプリで作成・許可されたファイルと旧保存領域に限定されます。共有設定は自分のDriveで管理できます。</p><p>経路計算時はGoogle Mapsを利用します。保存した経由地点から再計算するため、以前と経路が変わる場合があります。</p></div>
  <div class="rpp-drive-actions"><button type="button" id="rpp-drive-connect" class="primary">Google Drive に接続</button><button type="button" id="rpp-drive-disconnect" hidden>接続解除</button></div>
+ <div class="rpp-drive-actions rpp-drive-folder"><a id="rpp-drive-folder-link" hidden target="_blank" rel="noopener noreferrer">📁 保存フォルダを開く ↗</a><button type="button" id="rpp-drive-migrate" hidden>旧保存ルートを移行</button></div>
  <label for="rpp-drive-name">ルート名</label><input id="rpp-drive-name" maxlength="80" placeholder="例：糸島半島周回">
  <button type="button" id="rpp-drive-save" class="primary">Google Drive に保存</button>
  <div class="rpp-drive-header"><b>保存済みルート</b><button type="button" id="rpp-drive-refresh">更新</button></div>
@@ -15711,7 +15712,9 @@ body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating .map-poi-
 #rpp-drive-dialog button{font:700 12px/1.3 system-ui,sans-serif;min-height:36px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#24384b;cursor:pointer}
 #rpp-drive-dialog button.primary{background:#145d53;color:#fff;border-color:#145d53}
 #rpp-drive-dialog button:disabled{opacity:.45;cursor:default}
-#rpp-drive-dialog button[hidden]{display:none}
+#rpp-drive-dialog [hidden]{display:none!important}
+#rpp-drive-dialog .rpp-drive-folder{margin-top:8px;align-items:center}
+#rpp-drive-folder-link{display:inline-flex;align-items:center;min-height:36px;padding:7px 10px;box-sizing:border-box;border:1px solid #b7d2ce;border-radius:8px;color:#145d53;background:#f1faf8;font-weight:800;text-decoration:none}
 #rpp-drive-close{min-width:36px;font-size:20px!important}
 #rpp-drive-dialog label{display:block;font-weight:700;margin-top:10px}
 #rpp-drive-name{display:block;box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:7px;font-size:16px;margin:4px 0 8px;background:#fff;color:#172435}
@@ -15729,13 +15732,14 @@ body.sp-mode:not(.pc-mode).map-focus-mode #map-stage #map-poi-floating .map-poi-
 (function(){
 'use strict';
 const ID='946945416881-d8i2j8glc9mcv5qq334klmhgr9egbpm8.apps.googleusercontent.com'; // Google OAuth web client ID (public identifier, never a client secret)
-const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata';
+const FOLDER_NAME='RIDE & RUN Planner', FOLDER_TAG='ride-planner-folder-v1';
 const API='https://www.googleapis.com/drive/v3/files';
 const UPLOAD='https://www.googleapis.com/upload/drive/v3/files';
 const TAG='ride-planner-route-v1';
 const $=id=>document.getElementById(id);
 const dialog=$('rpp-drive-dialog'), list=$('rpp-drive-list'), status=$('rpp-drive-status');
-let token='',expires=0,busy=false,epoch=0,files=[],gisLoading=false;
+let token='',expires=0,busy=false,epoch=0,files=[],legacy=[],folderId='',gisLoading=false;
 const connected=()=>Boolean(token&&Date.now()<expires);
 function message(t,error=false){status.textContent=t;status.classList.toggle('error',error);}
 function update(){
@@ -15743,7 +15747,14 @@ function update(){
  $('rpp-drive-connect').disabled=busy||!ID||!window.google?.accounts?.oauth2;
  $('rpp-drive-connect').textContent=active?'アカウント切替':'Google Drive に接続';
  $('rpp-drive-disconnect').hidden=!active;
- $('rpp-drive-save').disabled=busy||!active;
+ $('rpp-drive-save').disabled=busy||!active||!folderId;
+ const folderLink=$('rpp-drive-folder-link');
+ folderLink.hidden=!active||!folderId;
+ if(active&&folderId)folderLink.href='https://drive.google.com/drive/folders/'+encodeURIComponent(folderId);
+ else folderLink.removeAttribute('href');
+ $('rpp-drive-migrate').hidden=!active||!legacy.length;
+ $('rpp-drive-migrate').disabled=busy||!active||!folderId;
+ $('rpp-drive-migrate').textContent='旧保存ルートを移行（'+legacy.length+'件）';
  $('rpp-drive-refresh').disabled=busy||!active;
  $('rpp-drive-disconnect').disabled=busy;
  list.querySelectorAll('button').forEach(b=>b.disabled=busy||!active);
@@ -15758,14 +15769,14 @@ function loadGIS(){
 }
 function show(){
  if(!dialog.open)dialog.showModal();
- if(!connected()){token='';files=[];render();}
+ if(!connected()){token='';files=[];legacy=[];folderId='';render();}
  if(!ID)message('Google Drive連携は初期設定中です。GPX保存は引き続き利用できます。');
  else if(!connected())message('保存・読込を行う場合のみ、Google Drive に接続してください。');
  const d=new Date();if(!$('rpp-drive-name').value)$('rpp-drive-name').value=d.toLocaleDateString('ja-JP')+' ルート';
  loadGIS();update();
 }
 function disconnect(){
- ++epoch;token='';expires=0;files=[];busy=false;render();update();
+ ++epoch;token='';expires=0;files=[];legacy=[];folderId='';busy=false;render();update();
  message('接続を解除しました。Drive内の保存済みルートは残ります。');
 }
 function connect(){
@@ -15778,7 +15789,7 @@ function connect(){
   callback:r=>{
    if(seq!==epoch)return;
    busy=false;
-   if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){
+   if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,...SCOPE.split(' '))){
     update();message('Driveへのアクセスが許可されませんでした。',true);return;
    }
    token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in)-30)*1000;update();refresh();
@@ -15803,29 +15814,74 @@ async function run(task){
  try{await task();}catch(e){message(e.message||'処理に失敗しました。',true);}
  finally{busy=false;update();}
 }
-async function readList(){
+async function listDrive(spaces,q,fields,orderBy){
  let next='',out=[];
  do{
-  const p=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='rppType' and value='"+TAG+"' }",fields:'nextPageToken,files(id,name,modifiedTime)',pageSize:'100',orderBy:'modifiedTime desc'});
+  const p=new URLSearchParams({spaces,q,fields:'nextPageToken,files('+fields+')',pageSize:'100'});
+  if(orderBy)p.set('orderBy',orderBy);
   if(next)p.set('pageToken',next);
   const data=await request(API+'?'+p);out.push(...(data.files||[]));next=data.nextPageToken||'';
  }while(next);
- files=out;render();
+ return out;
 }
-function refresh(){return run(async()=>{message('保存済みルートを取得中…');await readList();message(files.length+'件のルート');});}
+async function ensureFolder(){
+ const found=await listDrive('drive',"trashed = false and mimeType = 'application/vnd.google-apps.folder' and appProperties has { key='rppType' and value='"+FOLDER_TAG+"' }",'id,name','createdTime');
+ if(found.length){folderId=found[0].id;return;}
+ const created=await request(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER_NAME,mimeType:'application/vnd.google-apps.folder',parents:['root'],appProperties:{rppType:FOLDER_TAG}})});
+ if(!created?.id)throw Error('保存フォルダの作成に失敗しました。');
+ folderId=created.id;
+}
+async function readList(){
+ await ensureFolder();
+ const tagQuery="appProperties has { key='rppType' and value='"+TAG+"' }";
+ files=await listDrive('drive',"trashed = false and '"+folderId.replace(/'/g,"\\'")+"' in parents and "+tagQuery,'id,name,modifiedTime,appProperties','modifiedTime desc');
+ const copied=new Set(files.map(f=>f.appProperties?.rppLegacyId).filter(Boolean));
+ const old=await listDrive('appDataFolder',tagQuery,'id,name,modifiedTime,appProperties','modifiedTime desc');
+ legacy=old.filter(f=>f.appProperties?.rppMigrated!=='1'&&!copied.has(f.id));
+ render();
+}
+function countMessage(){return files.length+'件のルート'+(legacy.length?' ／ 旧保存 '+legacy.length+'件（移行可能）':'');}
+function refresh(){return run(async()=>{message('保存フォルダとルートを取得中…');await readList();message(countMessage());});}
 function btn(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',action);return b;}
+function routeName(f){return (f.name||'名称なし').replace(/\.json$/i,'');}
+function fileName(name){return name.replace(/\.json$/i,'')+'.json';}
 function render(){
  list.replaceChildren();
- if(!files.length){const p=document.createElement('p');p.textContent=connected()?'保存済みルートはありません。':'接続すると保存済みルートが表示されます。';list.append(p);return;}
- for(const f of files){
+ if(!files.length&&!legacy.length){const p=document.createElement('p');p.textContent=connected()?'保存済みルートはありません。':'接続すると保存済みルートが表示されます。';list.append(p);return;}
+ for(const f of [...files,...legacy.map(f=>({...f,legacy:true}))]){
   const row=document.createElement('div');row.className='rpp-drive-row';
-  const title=document.createElement('strong');title.textContent=f.name||'名称なし';
+  const title=document.createElement('strong');title.textContent=routeName(f)+(f.legacy?'（旧保存）':'');
   const date=document.createElement('small');date.textContent=f.modifiedTime?new Date(f.modifiedTime).toLocaleString('ja-JP'):'';
   const actions=document.createElement('div');actions.className='rpp-drive-actions';
-  actions.append(btn('開く',()=>load(f)),btn('上書き',()=>save(f)),btn('名称変更',()=>rename(f)),btn('削除',()=>remove(f)));
+  actions.append(btn('開く',()=>load(f)));
+  if(f.legacy)actions.append(btn('移行',()=>migrate([f])));
+  else actions.append(btn('上書き',()=>save(f)),btn('名称変更',()=>rename(f)),btn('削除',()=>remove(f)));
   row.append(title,date,actions);list.append(row);
  }
  update();
+}
+async function markMigrated(id){
+ await request(API+'/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:{rppMigrated:'1'}})});
+}
+function migrate(items){
+ return run(async()=>{
+  if(!items.length||!confirm(items.length+'件の旧保存ルートをマイドライブへコピーします。旧データは削除しません。続行しますか？'))return;
+  await readList();
+  let count=0,failed=0;
+  for(const f of items){
+   const previous=files.find(x=>x.appProperties?.rppLegacyId===f.id);
+   if(previous){try{await markMigrated(f.id);}catch(e){}continue;}
+   if(!legacy.some(x=>x.id===f.id))continue;
+   try{
+    message('旧保存ルートを移行中… '+(count+1)+' / '+items.length);
+    const data=await request(API+'/'+encodeURIComponent(f.id)+'?alt=media');validate(data);
+    await upload(routeName(f),data,null,f.id);count++;
+    try{await markMigrated(f.id);}catch(e){}
+   }catch(e){failed++;if(!connected())throw e;}
+  }
+  await readList();
+  message(count+'件を移行しました。旧データは保持しています。'+(failed?' '+failed+'件は移行できませんでした。再試行してください。':''),failed>0);
+ });
 }
 function snapshot(){
  if(typeof captureRouteState!=='function'||waypoints.length<2)throw Error('先にスタートとゴールを設定してください。');
@@ -15847,15 +15903,16 @@ function validate(s){
  const manual={};for(let i=0;i<points.length-1;i++)if(s.manualSegments?.[i]===true)manual[i]=true;
  return {waypoints:points,waypointKinds:kinds,manualSegments:manual,goalFixed:s.goalFixed===true,routeLocked:false};
 }
-async function upload(name,data,id){
- let metadata=id?{name}:{name,parents:['appDataFolder'],appProperties:{rppType:TAG},mimeType:'application/json'};
+async function upload(name,data,id,legacyId){
+ if(!folderId)throw Error('保存フォルダを取得できません。更新してください。');
+ let metadata=id?{name:fileName(name)}:{name:fileName(name),parents:[folderId],appProperties:{rppType:TAG,...(legacyId?{rppLegacyId:legacyId}:{})},mimeType:'application/json'};
  const boundary='rpp_'+crypto.randomUUID().replace(/-/g,'');
  const body=['--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(metadata),'--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(data),'--'+boundary+'--',''].join('\r\n');
  return request(UPLOAD+(id?'/'+encodeURIComponent(id):'')+'?uploadType=multipart&fields=id,name',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
 }
 function save(f){
  return run(async()=>{
-  const name=(f?f.name:$('rpp-drive-name').value).trim().slice(0,80);
+  const name=(f?routeName(f):$('rpp-drive-name').value).trim().replace(/\.json$/i,'').trim().slice(0,80);
   if(!name)throw Error('ルート名を入力してください。');
   if(f&&!confirm('「'+name+'」を現在のルートで上書きしますか？'))return;
   const data=snapshot();if(!data)return;
@@ -15883,13 +15940,14 @@ function load(f){
   dialog.close();message('ルートを読み込みました。経路を再計算します。');
  });
 }
-function rename(f){return run(async()=>{const name=prompt('新しいルート名',f.name);if(!name?.trim())return;await request(API+'/'+encodeURIComponent(f.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim().slice(0,80)})});await readList();message('名称を変更しました。');});}
-function remove(f){return run(async()=>{if(!confirm('「'+f.name+'」をGoogle Driveから削除しますか？'))return;await request(API+'/'+encodeURIComponent(f.id),{method:'DELETE'});await readList();message('削除しました。');});}
+function rename(f){return run(async()=>{const name=prompt('新しいルート名',routeName(f))?.trim().replace(/\.json$/i,'').trim();if(!name)return;await request(API+'/'+encodeURIComponent(f.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:fileName(name.slice(0,80))})});await readList();message('名称を変更しました。');});}
+function remove(f){return run(async()=>{if(!confirm('「'+routeName(f)+'」をGoogle Driveのゴミ箱に移しますか？'))return;await request(API+'/'+encodeURIComponent(f.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});await readList();message('ゴミ箱に移しました。');});}
 window.rppOpenDrive=show;
 $('rpp-drive-connect').addEventListener('click',connect);
 $('rpp-drive-disconnect').addEventListener('click',disconnect);
 $('rpp-drive-save').addEventListener('click',()=>save());
 $('rpp-drive-refresh').addEventListener('click',refresh);
+$('rpp-drive-migrate').addEventListener('click',()=>migrate([...legacy]));
 $('rpp-drive-close').addEventListener('click',()=>dialog.close());
 $('rpp-drive-gpx').addEventListener('click',()=>{dialog.close();downloadGPX();});
 $('rpp-drive-gpx-load').addEventListener('click',()=>{dialog.close();triggerGPXImport();});
