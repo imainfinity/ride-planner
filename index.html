@@ -28,7 +28,54 @@
   }
 })();
 </script>
-<title>RIDE & RUN Planner v9.64 MY DRIVE</title>
+<script id="rpp-v965-theme-init">
+(function(){
+ const key='rpp-theme-v1';let saved;
+ try{saved=localStorage.getItem(key)}catch(e){}
+ document.documentElement.dataset.rppTheme=/^(light|dark)$/.test(saved)?saved:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+ window.rppIsNight=()=>document.documentElement.dataset.rppTheme==='dark';
+ window.rppMapThemeStyles=()=>window.rppIsNight()?[
+  {elementType:'geometry',stylers:[{color:'#192a38'}]},
+  {elementType:'labels.text.fill',stylers:[{color:'#aebdc9'}]},
+  {elementType:'labels.text.stroke',stylers:[{color:'#172632'}]},
+  {featureType:'administrative',elementType:'geometry.stroke',stylers:[{color:'#455d70'}]},
+  {featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]},
+  {featureType:'poi.park',elementType:'geometry',stylers:[{color:'#203c36'}]},
+  {featureType:'landscape.natural',elementType:'geometry',stylers:[{color:'#1d3433'}]},
+  {featureType:'road',elementType:'geometry',stylers:[{color:'#344b60'}]},
+  {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#213342'}]},
+  {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#60728a'}]},
+  {featureType:'road.highway',elementType:'labels.text.fill',stylers:[{color:'#e1e9f2'}]},
+  {featureType:'transit',elementType:'geometry',stylers:[{color:'#41566a'}]},
+  {featureType:'water',elementType:'geometry',stylers:[{color:'#102536'}]},
+  {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#8faec6'}]}
+ ]:[{featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]}];
+ let dayMapType='terrain';
+ function syncButtons(){
+  document.querySelectorAll('[data-rpp-theme-toggle]').forEach(btn=>{
+   const dark=window.rppIsNight();btn.textContent=dark?'☀':'☾';
+   btn.setAttribute('aria-pressed',String(dark));
+   btn.setAttribute('aria-label',dark?'ライトモードに切替':'ナイトモードに切替');
+   btn.title=dark?'ライトモードに切替':'ナイトモードに切替';
+  });
+ }
+ window.rppToggleNight=function(){
+  const dark=!window.rppIsNight();
+  document.documentElement.dataset.rppTheme=dark?'dark':'light';
+  try{localStorage.setItem(key,dark?'dark':'light')}catch(e){}
+  syncButtons();
+  if(typeof gmap!=='undefined'&&gmap){
+   if(dark){dayMapType=gmap.getMapTypeId()||'terrain';gmap.setMapTypeId('roadmap')}
+   gmap.setOptions({styles:window.rppMapThemeStyles(),mapTypeControl:!dark});
+   if(!dark)gmap.setMapTypeId(dayMapType);
+  }
+  try{if(typeof renderDaylight==='function')renderDaylight()}catch(e){}
+  try{if(window._routeData&&window.rppNightElevResults?.length>1&&typeof drawElevProfile==='function')drawElevProfile(window.rppNightElevResults)}catch(e){}
+ };
+ document.addEventListener('DOMContentLoaded',syncButtons);
+})();
+</script>
+<title>RIDE & RUN Planner v9.65 NIGHT MODE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -43,9 +90,9 @@
   --purple:#3c3489;--purplebg:#eeedfe;
   --teal:#0f6e56;--tealbg:#e1f5ee;
 }
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a17;--bg2:#222220;--bg3:#2b2b27;
-  --text:#eeeee6;--text2:#98988e;--text3:#68685f;
+html[data-rpp-theme="dark"]{
+  color-scheme:dark;--bg:#141e28;--bg2:#1c2936;--bg3:#101923;--acc:#31536d;
+  --text:#e5edf4;--text2:#a9bac9;--text3:#8b9eaf;
   --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.16);
   --bluebg:#0c447c;--blue:#b5d4f4;
   --greenbg:#27500a;--green:#c0dd97;
@@ -53,7 +100,7 @@
   --redbg:#791f1f;--red:#f7c1c1;
   --purplebg:#3c3489;--purple:#cecbf6;
   --tealbg:#085041;--teal:#9fe1cb;
-}}
+}
 body{font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN',sans-serif;background:var(--bg3);color:var(--text)}
 
 /* ── Header ── */
@@ -971,9 +1018,10 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.64 MY DRIVE</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.65 NIGHT</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
+  <button type="button" class="rpp-theme-toggle" data-rpp-theme-toggle aria-pressed="false" aria-label="ナイトモードに切替" title="ナイトモードに切替" onclick="rppToggleNight()">☾</button>
   <button id="layout-toggle" onclick="toggleLayout()">🖥 PC表示</button>
 </header>
 
@@ -1261,6 +1309,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
         <div class="fs-focus-actions">
           <button onclick="fitRouteInFocus()" title="コース全体を表示">全体</button>
           <button type="button" class="rpp-external-map" onclick="rppOpenGoogleMaps()" title="表示中の地図を Google Maps の別タブで開く" aria-label="表示中の地図を Google Maps で開く">Maps ↗</button>
+          <button type="button" class="rpp-theme-toggle" data-rpp-theme-toggle aria-pressed="false" aria-label="ナイトモードに切替" title="ナイトモードに切替" onclick="rppToggleNight()">☾</button>
           <button onclick="toggleMapFocusMode(false)" title="最大化を終了">×</button>
         </div>
         <div id="rpp-focus-times" role="group" aria-label="全画面のスタート・ゴール時刻設定">
@@ -4290,7 +4339,7 @@ function drawDistCanvas(tw, startH, endH, dist, moveSpd){
   const ctx=canvas.getContext('2d');
   const totalH=Math.max(0.01,endH-startH);
   const BAR=H*0.6;
-  const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+  const dk=window.rppIsNight();
 
   // 背景と薄明線は日付をまたいでも出発〜到着まで毎日生成する。
   for(let px=0;px<W;px++){
@@ -5650,18 +5699,18 @@ function initMap(){
 
   const isMobile=window.rppTouchMapDevice===true;
   gmap=new google.maps.Map(mapDiv,{
-    center:{lat:33.59,lng:130.40}, zoom:11, mapTypeId:'terrain',
+    center:{lat:33.59,lng:130.40}, zoom:11, mapTypeId:window.rppIsNight()?'roadmap':'terrain',
     gestureHandling:'greedy',
     disableDoubleClickZoom:false,
     zoomControl:false,
     fullscreenControl:false,
     streetViewControl:false,
-    mapTypeControl:true,
+    mapTypeControl:!window.rppIsNight(),
     mapTypeControlOptions:{
       style:google.maps.MapTypeControlStyle.DROPDOWN_MENU,
       position:google.maps.ControlPosition.TOP_LEFT
     },
-    styles:[{featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]}]
+    styles:window.rppMapThemeStyles()
   });
   gmap.addListener('idle',()=>{
     if(typeof syncRegionalRestrictionVisibility==='function') syncRegionalRestrictionVisibility(false);
@@ -7477,6 +7526,7 @@ function onElevHover(e,centerMap=false){
 
 /* ── 標高プロファイル描画 ── */
 function drawElevProfile(elevResults){
+  window.rppNightElevResults=elevResults;
   const canvas=document.getElementById('elev-canvas');
   const W=canvas.offsetWidth||680, H=canvas.height;
   canvas.width=W;
@@ -7484,7 +7534,7 @@ function drawElevProfile(elevResults){
   const elevs=elevResults.map(e=>e.elevation);
   const minE=Math.min(...elevs), maxE=Math.max(...elevs);
   const range=Math.max(maxE-minE,10);
-  const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+  const dk=window.rppIsNight();
   ctx.clearRect(0,0,W,H);
 
   // グラデーション塗り
@@ -13823,40 +13873,39 @@ body.sp-mode #elev-drag-grip .elev-grip-label{font-size:10px!important;white-spa
   outline:3px solid #3b82f6!important;
   outline-offset:2px;
 }
-@media(prefers-color-scheme:dark) {
-  body.sp-mode #locked-course-panel .locked-label {color:#bdc9d6!important}
-  body.sp-mode #locked-course-panel .locked-sub {color:#c3ceda!important}
-  body.sp-mode #locked-course-panel > .locked-metric:not(.settings-quick-tile) .locked-value {
+/* explicit theme follows the night button */
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel .locked-label {color:#bdc9d6!important}
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel .locked-sub {color:#c3ceda!important}
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .locked-metric:not(.settings-quick-tile) .locked-value {
     color:#f5f7fb;
   }
-  body.sp-mode #locked-course-panel > .route-register-top {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .route-register-top {
     background:#263440!important;
     border:1.5px solid #7898b7!important;
   }
-  body.sp-mode #locked-course-panel > .route-register-top .locked-value {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .route-register-top .locked-value {
     color:#f5faff!important;
   }
-  body.sp-mode #locked-course-panel > .route-register-top.on {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .route-register-top.on {
     background:#174735!important;
     border-color:#7adc9b!important;
   }
-  body.sp-mode #locked-course-panel > .route-register-top.on .locked-value {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .route-register-top.on .locked-value {
     color:#c9f9da!important;
   }
-  body.sp-mode #locked-course-panel > .settings-quick-tile {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .settings-quick-tile {
     background:#203d5a!important;
     border-color:#83b9f6!important;
   }
-  body.sp-mode #locked-course-panel > .settings-quick-tile .locked-value {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .settings-quick-tile .locked-value {
     color:#f0f7ff!important;
   }
-  body.sp-mode #locked-course-panel > .settings-quick-tile .locked-sub {
+html[data-rpp-theme="dark"] body.sp-mode #locked-course-panel > .settings-quick-tile .locked-sub {
     color:#d5e7ff!important;
   }
-  body.sp-mode .compact-disclosure {
+html[data-rpp-theme="dark"] body.sp-mode .compact-disclosure {
     color:#e1edff!important;
   }
-}
 /* Planned-load score must be atomic: never break 588 into 5 / 8 / 8. */
 #locked-course-panel > .load-score-card {
   min-width:0!important;
@@ -15983,7 +16032,7 @@ body.pc-mode:not(.map-focus-mode) #rpp-pc-dock .rpp-overlay-size-label{color:var
 body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot{min-height:26px;padding:3px 8px;display:flex;gap:8px;align-items:center;overflow-x:auto;border-bottom:1px solid var(--border);white-space:nowrap;font-size:10px;color:var(--text2)}
 body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #map-hover{position:static!important;inset:auto!important;transform:none!important;width:auto!important;max-width:none!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:9px;background:transparent!important;color:var(--text)!important;padding:0!important;box-shadow:none!important;backdrop-filter:none!important;font-weight:700;pointer-events:none}
 body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #mh-time{color:#986018!important}
-@media(prefers-color-scheme:dark){body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-canvas{background:#152435!important}body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #mh-time{color:#fde68a!important}}
+html[data-rpp-theme="dark"] body.pc-mode:not(.map-focus-mode) #rpp-pc-dock #elev-canvas{background:#152435!important}html[data-rpp-theme="dark"] body.pc-mode:not(.map-focus-mode) #rpp-pc-hover-slot #mh-time{color:#fde68a!important}
 </style>
 <script id="rpp-v961-desktop-dock-js">
 (function(){
@@ -16058,6 +16107,37 @@ header:has(.rpp-legal-links) #layout-toggle{margin-left:5px}
 body.sp-mode header .rpp-legal-links{display:none}
 body.sp-mode header #layout-toggle{margin-left:auto}
 @media(max-width:900px){header .rpp-legal-links{display:none}header #layout-toggle{margin-left:auto!important}}
+</style>
+<style id="rpp-v965-night-css">
+.rpp-theme-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid #657789;background:#263442;color:#e4edf8;font:700 22px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.rpp-theme-toggle[aria-pressed="true"]{color:#ffdb91;border-color:#b2945d;background:#3d3527}
+.rpp-theme-toggle:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+header .rpp-theme-toggle{margin-left:auto}
+header:has(.rpp-legal-links) .rpp-theme-toggle{margin-left:4px}
+body.sp-mode header .rpp-theme-toggle{margin-left:auto}
+body.sp-mode header #layout-toggle{margin-left:0!important}
+body.map-focus-mode #fs-mini-panel .fs-focus-actions .rpp-theme-toggle{width:30px;min-width:30px;min-height:30px;flex:0 0 30px;font-size:18px!important;border-radius:8px;padding:0!important}
+@media(max-width:480px){header{gap:5px!important;padding-left:8px!important;padding-right:8px!important}header h1{min-width:0}header .rpp-theme-toggle{width:30px;min-height:30px;flex-basis:30px;font-size:19px}header #layout-toggle{padding-left:7px!important;padding-right:7px!important}}
+html[data-rpp-theme="dark"] #gmap{background:#192a38!important}
+html[data-rpp-theme="dark"] body.pc-mode #drawer-content #daylight-panel{background:var(--bg2)!important;color:var(--text)!important}
+html[data-rpp-theme="dark"] body.pc-mode #drawer-content #daylight-panel :is(.twi-time,.twi-cell>div:nth-child(2),#dl-ride-range){color:var(--text)!important}
+html[data-rpp-theme="dark"] body.pc-mode #drawer-content #daylight-panel #dl-view-toggle{color:var(--text)!important;background:var(--bg3)!important;border-color:var(--border2)!important}
+html[data-rpp-theme="dark"] #rpp-drive-dialog{background:var(--bg);color:var(--text);border-color:#46596b}
+html[data-rpp-theme="dark"] #rpp-drive-dialog button:not(.primary),html[data-rpp-theme="dark"] #rpp-drive-name{background:var(--bg2);color:var(--text);border-color:#4e6273}
+html[data-rpp-theme="dark"] #rpp-drive-dialog .rpp-drive-privacy,html[data-rpp-theme="dark"] #rpp-drive-folder-link{background:#173c39;color:#c1f3e5;border-color:#386d65}
+html[data-rpp-theme="dark"] #rpp-drive-dialog :is(.rpp-drive-row,.rpp-drive-offline){border-color:var(--border2)}
+html[data-rpp-theme="dark"] #rpp-drive-dialog .rpp-drive-row small,html[data-rpp-theme="dark"] #rpp-drive-status{color:var(--text2)}
+html[data-rpp-theme="dark"] #rpp-drive-status.error{color:#ffaaaa}
+html[data-rpp-theme="dark"] #rpp-drive-dialog .rpp-legal-links{color:#9ac9ff}
+html[data-rpp-theme="dark"] .poi-float-btn:not(.active):not(.cmd-danger):not(.cmd-gpx):not(.cmd-gpx-save):not(.map-focus-active):not(.route-locked){background:#263847!important;color:#e3edf6!important;border-color:#567083!important}
+html[data-rpp-theme="dark"] .poi-float-btn:not(.active):not(.cmd-danger):not(.cmd-gpx):not(.cmd-gpx-save):not(.map-focus-active) div{color:inherit}
+html[data-rpp-theme="dark"] .search-open-btn{background:var(--bg)!important;color:var(--text)!important;border-color:var(--border2)!important}
+html[data-rpp-theme="dark"] :is(#mcp-bar,#drawer-content,#search-modal) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){background-color:var(--bg2)!important;color:var(--text)!important;border-color:var(--border2)!important}
+html[data-rpp-theme="dark"] :is(#mcp-bar,#drawer-content) :is(.locked-metric,.panel,.card):not(.on){border-color:var(--border2)}
+html[data-rpp-theme="dark"] #locked-course-panel .locked-label,html[data-rpp-theme="dark"] #locked-course-panel .locked-sub{color:var(--text2)!important}
+html[data-rpp-theme="dark"] .time-day-badge{background:#4b2c32;color:#ffc1c9}
+html[data-rpp-theme="dark"] .time-day-badge.next{background:#4b3525;color:#ffcb92}
+html[data-rpp-theme="dark"] .traffic-route-check-btn{background:#442833;color:#ffc1c9}
 </style>
 </body>
 </html>
