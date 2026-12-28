@@ -75,7 +75,7 @@
  document.addEventListener('DOMContentLoaded',syncButtons);
 })();
 </script>
-<title>RIDE & RUN Planner v9.65 NIGHT MODE</title>
+<title>RIDE & RUN Planner v9.66 GROUP RIDE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -1018,7 +1018,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.65 NIGHT</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.66 GROUP RIDE</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
   <button type="button" class="rpp-theme-toggle" data-rpp-theme-toggle aria-pressed="false" aria-label="ナイトモードに切替" title="ナイトモードに切替" onclick="rppToggleNight()">☾</button>
@@ -1146,6 +1146,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
       <button type="button" class="bs river-mode-btn" id="river-mode-btn" aria-pressed="false" onclick="toggleRiverMode()">🌊 河川</button>
       <button type="button" class="bs mountain-mode-btn" id="mountain-mode-btn" aria-pressed="false" onclick="toggleMountainMode()">⛰ 山</button>
       <button type="button" id="auto-loop-main" class="bs" onclick="openAutoLoop()" style="background:var(--green);color:#fff;border:1px solid var(--green);font-weight:900;white-space:nowrap;padding:7px 12px;flex-shrink:0">🔁 AUTO LOOP <span id="al-count"></span></button>
+      <button type="button" class="bs" id="rpp-group-open">GROUP RIDE</button>
       <button type="button" class="bs rpp-external-map" onclick="rppOpenGoogleMaps()" title="表示中の地図を Google Maps の別タブで開く" aria-label="表示中の地図を Google Maps で開く">Maps ↗</button>
       <button type="button" class="bs traffic-mode-btn" id="traffic-mode-btn" aria-expanded="false" onclick="toggleTrafficPanel()">🚦 交通</button>
     </div>
@@ -16139,5 +16140,162 @@ html[data-rpp-theme="dark"] .time-day-badge{background:#4b2c32;color:#ffc1c9}
 html[data-rpp-theme="dark"] .time-day-badge.next{background:#4b3525;color:#ffcb92}
 html[data-rpp-theme="dark"] .traffic-route-check-btn{background:#442833;color:#ffc1c9}
 </style>
+
+<style id="rpp-group-style">
+#rpp-group-open{background:#185fa5;color:white;border-color:#185fa5;font-weight:800;white-space:nowrap;flex-shrink:0}
+#rpp-group-dialog{position:fixed;inset:0;margin:auto;width:min(1100px,calc(100vw - 20px));max-width:none;max-height:92dvh;padding:0;border:1px solid var(--border2);border-radius:14px;background:var(--bg);color:var(--text);box-shadow:0 20px 80px #0005;overflow:auto;overscroll-behavior:contain;z-index:2147483600;font:inherit}
+#rpp-group-dialog::backdrop{background:#10192388}
+#rpp-group-dialog *{box-sizing:border-box}
+#rpp-group-dialog button,#rpp-group-dialog input,#rpp-group-dialog select{font:inherit;color:inherit;border:1px solid var(--border2);background:var(--bg);border-radius:7px;padding:8px;min-width:0}
+#rpp-group-dialog button{cursor:pointer;font-weight:700;min-height:36px}
+#rpp-group-dialog button:disabled{opacity:.45;cursor:default}
+#rpp-group-dialog button.gr-primary,#rpp-group-dialog button[aria-pressed=true]{background:#185fa5;border-color:#185fa5;color:#fff}
+#rpp-group-dialog input{width:100%;font-size:16px}
+#rpp-group-dialog label{display:grid;gap:3px;font-size:12px;color:var(--text2);font-weight:600;min-width:0}
+#rpp-group-dialog .gr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border);z-index:2}
+#rpp-group-dialog .gr-head strong{font-size:18px}
+#rpp-group-dialog .gr-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px}
+#rpp-group-dialog .gr-left,#rpp-group-dialog .gr-right{min-width:0;display:flex;flex-direction:column;gap:9px}
+#rpp-group-dialog .gr-box{border:1px solid var(--border);border-radius:9px;background:var(--bg2);padding:10px;display:grid;gap:8px}
+#rpp-group-dialog .gr-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#rpp-group-dialog .gr-row>label{flex:1;min-width:110px}
+#rpp-group-dialog .gr-row>input{flex:1;min-width:120px}
+#rpp-group-dialog .gr-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#rpp-group-dialog .gr-mode button{font-size:13px}
+#rpp-group-dialog .gr-map{height:clamp(280px,48vh,520px);background:var(--bg3);border:1px solid var(--border);border-radius:9px;overflow:hidden}
+#rpp-group-dialog .gr-rider{display:grid;gap:7px;border:1px solid var(--border);border-left:4px solid var(--rider-color);background:var(--bg);border-radius:8px;padding:8px}
+#rpp-group-dialog .gr-rider .gr-name{font-weight:800}
+#rpp-group-dialog .gr-muted{font-size:12px;line-height:1.5;color:var(--text2)}
+#rpp-group-dialog .gr-result{display:grid;gap:6px}
+#rpp-group-dialog .gr-result-card{background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--rider-color);border-radius:8px;padding:9px;display:grid;gap:5px}
+#rpp-group-dialog .gr-time{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+#rpp-group-dialog .gr-status{font-size:13px;line-height:1.5;min-height:20px;overflow-wrap:anywhere}
+#rpp-group-dialog .gr-footer{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--border)}
+#rpp-group-dialog .gr-footer button:first-child{flex:1;min-width:130px}
+#rpp-group-dialog [hidden]{display:none!important}
+@media(max-width:720px){#rpp-group-dialog{width:calc(100vw - 12px);max-height:94dvh}#rpp-group-dialog .gr-body{grid-template-columns:1fr;padding:8px;gap:8px}#rpp-group-dialog .gr-map{height:250px}#rpp-group-dialog button{min-height:42px}#rpp-group-dialog .gr-head{padding:8px 12px}#rpp-group-dialog .gr-footer{padding:8px}}
+</style>
+<dialog id="rpp-group-dialog" aria-labelledby="gr-title">
+ <div class="gr-head"><div><strong id="gr-title">GROUP RIDE</strong><div class="gr-muted">別々の出発地点から合流するプラン</div></div><button type="button" id="gr-close" aria-label="閉じる">× 閉じる</button></div>
+ <div class="gr-body">
+  <div class="gr-left">
+   <div class="gr-mode"><button type="button" id="gr-fixed" aria-pressed="true">地点・時間指定</button><button type="button" id="gr-intercept" aria-pressed="false">走行中に合流</button></div>
+   <div class="gr-box" id="gr-fixed-form">
+    <label>合流地点<div class="gr-row"><input id="gr-meet" placeholder="地名・住所・緯度,経度"><button type="button" id="gr-pick-meet">地図で指定</button></div></label>
+    <div class="gr-row"><label>合流日<input type="date" id="gr-date"></label><label>到着時刻<input type="time" id="gr-time"></label></div>
+   </div>
+   <div class="gr-box" id="gr-intercept-form" hidden>
+    <div class="gr-row"><button type="button" id="gr-use-route">現在のルートを取得</button><span id="gr-route-info" class="gr-muted">未取得</span></div>
+    <div class="gr-row"><label>先行グループの出発日<input type="date" id="gr-group-date"></label><label>出発時刻<input type="time" id="gr-group-time"></label></div>
+    <label>先行グループの予定平均速度 (km/h)<input type="number" id="gr-group-speed" min="1" max="100" step="0.5" value="25"></label>
+    <div class="gr-muted">現在のルート上の候補地点を道路経路で比較します。各参加者の出発予定から、間に合う最初の候補を表示します。</div>
+   </div>
+   <div id="gr-map" class="gr-map" aria-label="合流計画地図"></div>
+   <div id="gr-pick-info" class="gr-muted" aria-live="polite">地図は参加者別の経路を色分けして表示します。</div>
+  </div>
+  <div class="gr-right">
+   <div class="gr-row" style="justify-content:space-between"><strong>参加者</strong><button type="button" id="gr-add">＋ 参加者追加</button></div>
+   <div id="gr-riders" class="gr-result"></div>
+   <div class="gr-muted">予定平均速度は坂・信号等を考慮した実走速度を入力。余裕時間は停止・遅延などを見込みます。</div>
+   <div class="gr-box"><strong>合流計算結果</strong><div id="gr-results" class="gr-result"></div><div id="gr-status" class="gr-status" role="status">参加者の出発地点を指定して計算してください。</div></div>
+   <div class="gr-muted">経路は Google Maps に問い合わせます。推定時間であり、道路規制・実走条件をご確認ください。計画保存はこのブラウザ内のみです。</div>
+  </div>
+ </div>
+ <div class="gr-footer"><button type="button" class="gr-primary" id="gr-calc">合流計算</button><button type="button" id="gr-copy" disabled>結果をコピー</button><button type="button" id="gr-gpx" disabled>共通ルート GPX</button><button type="button" id="gr-save">設定保存</button><button type="button" id="gr-load">設定読込</button></div>
+</dialog>
+<script id="rpp-group-ride">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), dialog=$('rpp-group-dialog'), palette=['#1767d2','#d15d24','#148469','#9149c4','#b48712','#c43f69','#0084a1','#6573a7'];
+const MAX_RIDERS=8, CANDIDATES=7, STORAGE='rpp-group-settings-v1';
+let riders=[], mode='fixed', mini=null, overlays=[], groupPath=[], groupIndex=null, selectedInput=null, busy=false, revision=0, results=[], fixedCache=null;
+const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const localTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const now=new Date(), later=new Date(now.getTime()+3600000);
+$('gr-date').value=localDate(later);$('gr-time').value=localTime(later);
+$('gr-group-date').value=localDate(now);$('gr-group-time').value=localTime(now);
+function status(s){$('gr-status').textContent=s}
+function point(p){return {lat:typeof p.lat==='function'?p.lat():Number(p.lat),lng:typeof p.lng==='function'?p.lng():Number(p.lng)}}
+function validPoint(p){return p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180}
+function locationValue(v){const t=v.trim(),m=t.match(/^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/);if(!m)return t;const p={lat:+m[1],lng:+m[2]};if(!validPoint(p))throw Error('座標の範囲が正しくありません');return p}
+function stamp(date,time){if(!date||!time)throw Error('日付と時刻を指定してください');const n=new Date(date+'T'+time+':00').getTime();if(!Number.isFinite(n))throw Error('日時が正しくありません');return n}
+function formatTime(ms){const d=new Date(ms);return localDate(d).slice(5).replace('-','/')+' '+localTime(d)}
+function duration(m){m=Math.ceil(m);return Math.floor(m/60)+'時間'+String(m%60).padStart(2,'0')+'分'}
+function toMinutes(km,speed,buffer){return km/speed*60+buffer}
+function dist(a,b){const q=Math.PI/180,dl=(b.lat-a.lat)*q,dg=(b.lng-a.lng)*q;const h=Math.sin(dl/2)**2+Math.cos(a.lat*q)*Math.cos(b.lat*q)*Math.sin(dg/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))))}
+function indexPath(path){const cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+dist(path[i-1],path[i]));return {path,cum,total:cum[cum.length-1]||0}}
+function candidates(idx){if(!idx||idx.total<=0)return [];const out=[];for(let i=0;i<CANDIDATES;i++){const target=idx.total*i/(CANDIDATES-1);let j=1;while(j<idx.cum.length-1&&idx.cum[j]<target)j++;const a=idx.path[j-1],b=idx.path[j],span=idx.cum[j]-idx.cum[j-1],t=span?(target-idx.cum[j-1])/span:0;out.push({p:{lat:a.lat+(b.lat-a.lat)*t,lng:a.lng+(b.lng-a.lng)*t},km:target,index:j});}return out}
+function readRiders(){return riders.map(r=>({id:r.id,name:r.name.value.trim()||'参加者',origin:r.origin.value.trim(),speed:Number(r.speed.value),buffer:Number(r.buffer.value),date:r.date.value,time:r.time.value,color:r.color}))}
+function validateRiders(rs){if(!rs.length)throw Error('参加者を追加してください');for(const r of rs){if(!r.origin)throw Error(r.name+'：出発地点を入力してください');if(!Number.isFinite(r.speed)||r.speed<1||r.speed>100)throw Error(r.name+'：速度は1〜100 km/h');if(!Number.isFinite(r.buffer)||r.buffer<0||r.buffer>600)throw Error(r.name+'：余裕時間は0〜600分');if(mode==='intercept')stamp(r.date,r.time);locationValue(r.origin)}}
+function stale(message){revision++;results=[];$('gr-results').replaceChildren();$('gr-copy').disabled=true;$('gr-gpx').disabled=true;draw();status(message||'設定変更後、合流計算を実行してください。')}
+function invalidate(){fixedCache=null;stale()}
+function pick(input,label){selectedInput=input;$('gr-pick-info').textContent=label+'：地図をタップしてください。';if(mini)mini.setOptions({draggableCursor:'crosshair'});$('gr-map').scrollIntoView({block:'nearest'})}
+function makeInput(type,placeholder,value,min,max){const e=document.createElement('input');e.type=type;e.placeholder=placeholder||'';e.value=value??'';if(min!==undefined)e.min=min;if(max!==undefined)e.max=max;return e}
+function makeButton(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b}
+function label(text,input){const l=document.createElement('label');l.textContent=text;l.append(input);return l}
+function row(...items){const d=document.createElement('div');d.className='gr-row';d.append(...items);return d}
+let nextId=1;
+function addRider(data={}){if(riders.length>=MAX_RIDERS)return;const id=nextId++,color=palette.find(c=>!riders.some(r=>r.color===c))||palette[0],d=document.createElement('div');d.className='gr-rider';d.style.setProperty('--rider-color',color);
+ const name=makeInput('text','名前',data.name||'参加者 '+(riders.length+1)),origin=makeInput('text','地名・住所・緯度,経度',data.origin||''),speed=makeInput('number','',data.speed??25,1,100),buffer=makeInput('number','',data.buffer??10,0,600),date=makeInput('date','',data.date||localDate(now)),time=makeInput('time','',data.time||localTime(now));speed.step='0.5';name.className='gr-name';name.maxLength=60;
+ const depart=row(label('出発日',date),label('出発予定',time));depart.hidden=mode!=='intercept';
+ const r={id,color,d,name,origin,speed,buffer,date,time,depart};riders.push(r);
+ d.append(row(name,makeButton('削除',()=>{if(busy||riders.length===1)return;riders=riders.filter(x=>x!==r);if(selectedInput===origin)selectedInput=null;d.remove();$('gr-add').disabled=false;invalidate();})),label('出発地点',row(origin,makeButton('地図で指定',()=>pick(origin,name.value||'参加者')))),row(label('予定平均速度 (km/h)',speed),label('余裕時間 (分)',buffer)),depart);
+ $('gr-riders').append(d);$('gr-add').disabled=riders.length>=MAX_RIDERS;
+ origin.addEventListener('input',invalidate);[name,speed,buffer,date,time].forEach(e=>e.addEventListener('input',refreshSettings));return r;
+}
+function setMode(m){if(busy||mode===m)return;mode=m;selectedInput=null;if(mini)mini.setOptions({draggableCursor:null});$('gr-fixed').setAttribute('aria-pressed',String(m==='fixed'));$('gr-intercept').setAttribute('aria-pressed',String(m==='intercept'));$('gr-fixed-form').hidden=m!=='fixed';$('gr-intercept-form').hidden=m!=='intercept';riders.forEach(r=>r.depart.hidden=m!=='intercept');invalidate()}
+function getGroupPath(){if(busy)return;try{const p=typeof lastRoutePath!=='undefined'&&Array.isArray(lastRoutePath)?lastRoutePath.map(point).filter(validPoint):[];if(p.length<2)throw Error('先に通常の地図で先行グループのルートを作成してください。');groupPath=p;groupIndex=indexPath(p);if(groupIndex.total<=0)throw Error('ルート距離がありません');$('gr-route-info').textContent=groupIndex.total.toFixed(1)+' km';const t=$('mcp-start-val')?.value;if(t&&/^\d\d:\d\d$/.test(t))$('gr-group-time').value=t;invalidate();draw(true);status('先行ルート取得済み。出発情報を設定し合流計算してください。')}catch(e){status(e.message)}}
+function ensureMap(){if(mini)return; if(!window.google?.maps?.Map){$('gr-map').textContent='Google Maps の読み込み後に開いてください。';return;}let center={lat:33.59,lng:130.40},zoom=11;try{if(gmap?.getCenter()){center=point(gmap.getCenter());zoom=Math.min(15,gmap.getZoom()||11)}}catch(e){}mini=new google.maps.Map($('gr-map'),{center,zoom,mapTypeId:'terrain',streetViewControl:false,mapTypeControl:false,fullscreenControl:false,gestureHandling:'greedy',styles:window.rppMapThemeStyles?.()||[]});mini.addListener('click',e=>{if(busy||!selectedInput||!e.latLng)return;const p=point(e.latLng);selectedInput.value=p.lat.toFixed(6)+','+p.lng.toFixed(6);selectedInput=null;mini.setOptions({draggableCursor:null});$('gr-pick-info').textContent='地点を設定しました。';invalidate()});}
+function draw(fit=false){if(!mini)return;for(const o of overlays)o.setMap(null);overlays=[];const bounds=new google.maps.LatLngBounds();let count=0;function mark(p,title,color,lab){if(!validPoint(p))return;bounds.extend(p);count++;overlays.push(new google.maps.Marker({map:mini,position:p,title,label:{text:lab,color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2,scale:12}}))}
+ function line(path,color,weight){if(!path?.length)return;overlays.push(new google.maps.Polyline({map:mini,path,strokeColor:color,strokeOpacity:.9,strokeWeight:weight}));path.forEach(p=>bounds.extend(p));count+=path.length}
+ if(mode==='intercept'&&groupPath.length)line(groupPath,'#596174',5);
+ if(mode==='fixed'){try{const p=locationValue($('gr-meet').value);if(typeof p==='object')mark(p,'合流地点','#34495e','M')}catch(e){}}
+ readRiders().forEach((r,i)=>{try{const p=locationValue(r.origin);if(typeof p==='object')mark(p,r.name,r.color,String(i+1))}catch(e){}});
+ for(const r of results){if(r.route){line(r.route.path,r.color,4);if(r.route.path.length){mark(r.route.path[0],r.name+' 出発',r.color,'S');mark(r.route.path[r.route.path.length-1],r.name+' 合流',r.color,'M')}}}
+ if(fit&&count>1){mini.fitBounds(bounds,35)}else if(fit&&count===1){mini.setCenter(bounds.getCenter());mini.setZoom(14)}}
+const routeCache=new Map();
+function requestRoute(origin,dest,travelMode){return new Promise((resolve,reject)=>{let done=false;const timer=setTimeout(()=>{if(!done){done=true;reject(Error('経路検索の応答がありません'))}},18000);const finish=(result,code)=>{if(done)return;done=true;clearTimeout(timer);resolve({result,code})};try{const service=new google.maps.DirectionsService();const request={origin,destination:dest,travelMode};if(travelMode===google.maps.TravelMode.DRIVING)Object.assign(request,{avoidHighways:true,avoidTolls:true});service.route(request,finish)}catch(e){clearTimeout(timer);done=true;reject(e)}})}
+async function routeBetween(origin,dest){const o=locationValue(origin),d=typeof dest==='string'?locationValue(dest):dest,key=JSON.stringify([o,d]);if(routeCache.has(key))return routeCache.get(key);if(typeof o==='object'&&typeof d==='object'&&dist(o,d)<0.005)return {km:0,path:[o,d],kind:'同地点'};
+ let response=await requestRoute(o,d,google.maps.TravelMode.BICYCLING),kind='自転車';
+ if(response.code==='ZERO_RESULTS'||response.code==='NOT_FOUND'){response=await requestRoute(o,d,google.maps.TravelMode.WALKING);kind='徒歩経路代替（自転車通行要確認）'}
+ if(response.code!=='OK'||!response.result?.routes?.[0])throw Error('経路なし / '+response.code);
+ const route=response.result.routes[0];let path=[];try{if(typeof detailedDirectionsPath==='function')path=detailedDirectionsPath(route).map(point).filter(validPoint)}catch(e){}if(!path.length)path=(route.overview_path||[]).map(point).filter(validPoint);
+ const meters=(route.legs||[]).reduce((a,l)=>a+Number(l.distance?.value||0),0);if(path.length<2||!Number.isFinite(meters)||meters<=0)throw Error('経路距離を取得できません');
+ const data={km:meters/1000,path,kind};if(routeCache.size>=80)routeCache.delete(routeCache.keys().next().value);routeCache.set(key,data);return data}
+function fixedResult(r,route,arrival){const minutes=toMinutes(route.km,r.speed,r.buffer);return {...r,route,minutes,departure:arrival-minutes*60000,arrival,wait:0}}
+function interceptResult(r,route,c,groupStart,groupSpeed){const depart=stamp(r.date,r.time),arrival=groupStart+c.km/groupSpeed*3600000,minutes=toMinutes(route.km,r.speed,r.buffer),riderArrival=depart+minutes*60000;return {...r,route,minutes,departure:depart,arrival,riderArrival,wait:(arrival-riderArrival)/60000,candidate:c}}
+function render(){const out=$('gr-results');out.replaceChildren();for(const r of results){const card=document.createElement('div');card.className='gr-result-card';card.style.setProperty('--rider-color',r.color);const name=document.createElement('strong');name.textContent=r.name;card.append(name);
+ if(!r.route){const e=document.createElement('div');e.className='gr-muted';e.textContent=r.error||'合流できる候補が見つかりません';card.append(e)}else{const time=document.createElement('div');time.className='gr-time';time.textContent=(mode==='fixed'?'出発 ':'合流 ')+formatTime(mode==='fixed'?r.departure:r.arrival);const info=document.createElement('div');info.className='gr-muted';info.textContent=r.route.km.toFixed(1)+' km  ・  '+duration(r.minutes)+'（余裕 '+r.buffer+'分） ・ '+r.route.kind;card.append(time,info);
+ const details=document.createElement('div');details.className='gr-muted';details.textContent=mode==='fixed'?'到着 '+formatTime(r.arrival):'出発 '+formatTime(r.departure)+' ／ 到着見込み '+formatTime(r.riderArrival)+' ／ 合流待ち '+Math.floor(Math.max(0,r.wait))+'分 ／ 先行ルート '+r.candidate.km.toFixed(1)+' km 地点';
+ const p=r.candidate?.p||r.route.path[r.route.path.length-1];const meet=document.createElement('div');meet.className='gr-muted';meet.textContent='合流位置 '+p.lat.toFixed(5)+', '+p.lng.toFixed(5);const mapLink=document.createElement('a');mapLink.textContent='Google Maps ↗';mapLink.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.lat+','+p.lng);mapLink.target='_blank';mapLink.rel='noopener noreferrer';card.append(details,meet,row(makeButton('参加者GPX',()=>downloadGPX(r.name+' 合流ルート',r.route.path)),mapLink));}out.append(card)}
+ $('gr-copy').disabled=!results.some(r=>r.route);$('gr-gpx').disabled=mode!=='intercept'||!results.some(r=>r.route&&r.candidate);draw(true)}
+function refreshSettings(){if(busy){invalidate();return}if(mode!=='fixed'||!fixedCache){stale();return}try{const rs=readRiders();validateRiders(rs);const arrival=stamp($('gr-date').value,$('gr-time').value);if(rs.some(r=>!fixedCache.has(r.id))){stale();return}results=rs.map(r=>{const data=fixedCache.get(r.id);return data.route?fixedResult(r,data.route,arrival):{...r,error:data.error}});render();status('日時・速度を再計算しました。')}catch(e){stale(e.message)}}
+function setBusy(v){busy=v;dialog.querySelectorAll('input,button').forEach(el=>{if(v){el.dataset.grWasDisabled=String(el.disabled);el.disabled=true}else{el.disabled=el.dataset.grWasDisabled==='true';delete el.dataset.grWasDisabled}});if(!v){$('gr-add').disabled=riders.length>=MAX_RIDERS;$('gr-copy').disabled=!results.some(r=>r.route);$('gr-gpx').disabled=mode!=='intercept'||!results.some(r=>r.route&&r.candidate)}}
+async function calculate(){if(busy)return;let rs,arrival,groupStart,groupSpeed,cs;
+ try{if(!window.google?.maps?.DirectionsService)throw Error('Google Maps を読み込んでから計算してください。');rs=readRiders();validateRiders(rs);
+ if(mode==='fixed'){if(!$('gr-meet').value.trim())throw Error('合流地点を指定してください');locationValue($('gr-meet').value);arrival=stamp($('gr-date').value,$('gr-time').value)}else{if(!groupIndex)throw Error('先行グループのルートを取得してください');groupStart=stamp($('gr-group-date').value,$('gr-group-time').value);groupSpeed=Number($('gr-group-speed').value);if(!Number.isFinite(groupSpeed)||groupSpeed<1||groupSpeed>100)throw Error('先行グループの速度は1〜100 km/h');cs=candidates(groupIndex)}}catch(e){status(e.message);return}
+ selectedInput=null;if(mini)mini.setOptions({draggableCursor:null});stale('経路を計算しています…');const rev=revision,computed=[],cache=new Map(),meeting=$('gr-meet').value;setBusy(true);
+ try{for(let i=0;i<rs.length;i++){const r=rs[i];if(rev!==revision)break;status(r.name+' の道路経路を計算中 ('+(i+1)+'/'+rs.length+')');
+ if(mode==='fixed'){try{const route=await routeBetween(r.origin,meeting);cache.set(r.id,{route});computed.push(fixedResult(r,route,arrival))}catch(e){cache.set(r.id,{error:e.message});computed.push({...r,error:e.message})}}else{let found=null,errors=0,attempted=0;
+ for(let j=0;j<cs.length;j++){const c=cs[j];if(groupStart+c.km/groupSpeed*3600000<stamp(r.date,r.time))continue;if(rev!==revision)break;status(r.name+' の合流候補 '+(j+1)+'/'+cs.length+' を確認中');attempted++;
+ try{const route=await routeBetween(r.origin,c.p),result=interceptResult(r,route,c,groupStart,groupSpeed);if(result.wait>=0){found=result;break}}catch(e){errors++;if(/OVER_QUERY_LIMIT|REQUEST_DENIED|応答がありません/.test(e.message))break}}
+ computed.push(found||{...r,error:errors?'道路経路の一部を取得できませんでした。間に合う候補は未確認です。':attempted?'間に合う候補なし（候補地点間の合流は未判定）':'出発予定が先行ルート終了より後です。'})}}
+ if(rev===revision){results=computed;if(mode==='fixed')fixedCache=cache;render();status(results.filter(r=>r.route).length+'/'+rs.length+' 名の経路を計算しました。'+(mode==='intercept'?' 候補地点による近似結果です。':''))}
+ }finally{setBusy(false)}}
+function escapeXML(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function downloadGPX(name,path){if(!path||path.length<2)return;const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="RIDE &amp; RUN Planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+escapeXML(name)+'</name><trkseg>'+path.filter(validPoint).map(p=>'<trkpt lat="'+p.lat.toFixed(7)+'" lon="'+p.lng.toFixed(7)+'"></trkpt>').join('')+'</trkseg></trk></gpx>';const url=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'})),a=document.createElement('a');a.href=url;a.download=name.replace(/[\\/:*?"<>|]/g,'_')+'.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function commonGPX(){const cs=results.filter(r=>r.candidate&&r.route).map(r=>r.candidate).sort((a,b)=>b.km-a.km);if(!cs.length)return;const c=cs[0],path=[c.p,...groupPath.slice(c.index)];if(indexPath(path).total<0.005){status('最後の合流地点がゴールのため、共通走行区間がありません。');return}downloadGPX('GROUP RIDE 全員合流後',path)}
+async function copy(){const text=['GROUP RIDE ｜ '+(mode==='fixed'?'地点・時間指定 '+$('gr-meet').value:'走行中に合流'),...results.map(r=>r.route?r.name+'：出発 '+formatTime(r.departure)+' → 合流 '+formatTime(r.arrival)+' / '+r.route.km.toFixed(1)+' km'+(r.candidate?' / 先行ルート '+r.candidate.km.toFixed(1)+' km 地点':''):r.name+'：'+r.error)].join('\n');try{await navigator.clipboard.writeText(text);status('計画をコピーしました。')}catch(e){status('コピーできませんでした。ブラウザのクリップボード設定をご確認ください。')}}
+function save(){try{const data={mode,riders:readRiders().map(({name,origin,speed,buffer,date,time})=>({name,origin,speed,buffer,date,time})),meet:$('gr-meet').value,date:$('gr-date').value,time:$('gr-time').value,groupDate:$('gr-group-date').value,groupTime:$('gr-group-time').value,groupSpeed:$('gr-group-speed').value};localStorage.setItem(STORAGE,JSON.stringify(data));status('設定をこのブラウザへ保存しました（経路は保存しません）。')}catch(e){status('設定を保存できませんでした。')}}
+function restore(){try{const raw=localStorage.getItem(STORAGE);if(!raw){status('保存された設定がありません。');return}const data=JSON.parse(raw);if(!Array.isArray(data.riders)||!data.riders.length)throw Error('invalid');riders=[];$('gr-riders').replaceChildren();setMode(data.mode==='intercept'?'intercept':'fixed');for(const [id,key] of [['gr-meet','meet'],['gr-date','date'],['gr-time','time'],['gr-group-date','groupDate'],['gr-group-time','groupTime'],['gr-group-speed','groupSpeed']])$(id).value=data[key]??'';data.riders.slice(0,MAX_RIDERS).forEach(addRider);invalidate();status('設定を読み込みました。経路は再計算してください。')}catch(e){status('設定を読み込めませんでした。')}}
+$('rpp-group-open').addEventListener('click',()=>{if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>{ensureMap();if(mini){mini.setOptions({styles:window.rppMapThemeStyles?.()||[]});google.maps.event.trigger(mini,'resize');draw(true)}})});
+$('gr-close').onclick=()=>{if(!busy){selectedInput=null;if(mini)mini.setOptions({draggableCursor:null});dialog.close()}};
+dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{selectedInput=null;if(mini)mini.setOptions({draggableCursor:null})}});
+$('gr-fixed').onclick=()=>setMode('fixed');$('gr-intercept').onclick=()=>setMode('intercept');$('gr-pick-meet').onclick=()=>pick($('gr-meet'),'合流地点');$('gr-use-route').onclick=getGroupPath;$('gr-add').onclick=()=>{if(!busy){addRider();invalidate()}};$('gr-calc').onclick=calculate;$('gr-copy').onclick=copy;$('gr-gpx').onclick=commonGPX;$('gr-save').onclick=save;$('gr-load').onclick=restore;
+$('gr-meet').addEventListener('input',invalidate);['gr-date','gr-time','gr-group-date','gr-group-time','gr-group-speed'].forEach(id=>$(id).addEventListener('input',refreshSettings));
+addRider();addRider(); 
+})();
+</script>
+
 </body>
 </html>
