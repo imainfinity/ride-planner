@@ -75,7 +75,7 @@
  document.addEventListener('DOMContentLoaded',syncButtons);
 })();
 </script>
-<title>RIDE & RUN Planner v9.75 GPS RECOVERY</title>
+<title>RIDE & RUN Planner v9.76 LONG RIDE NAV</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -1018,7 +1018,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.75 GPS RECOVERY</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.76 LONG RIDE NAV</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
   <button type="button" class="rpp-theme-toggle" data-rpp-theme-toggle aria-pressed="false" aria-label="ナイトモードに切替" title="ナイトモードに切替" onclick="rppToggleNight()">☾</button>
@@ -16378,7 +16378,7 @@ body.rpp-nav-active #map-stage #fs-mini-panel,body.rpp-nav-active #map-stage #ma
 <button type="button" id="rpp-nav-recenter" title="現在地に戻り自動追従を再開" aria-label="現在地に戻る">◎ 現在地</button>
 <div id="rpp-nav-vector-map" hidden data-visible="false" aria-label="バードビュー地図"></div>
 <section id="rpp-nav-panel" hidden data-compact="false" aria-label="走行ナビゲーション">
- <div class="nav-head"><strong>🚴 RIDE NAV</strong><div class="nav-head-actions"><button type="button" id="rpp-nav-orientation" aria-pressed="false" title="地図の向きを切替：北固定／進行方向固定">NORTH UP</button><button type="button" id="rpp-nav-bird" aria-pressed="false" title="俯瞰角度を切替：2D／3D">3D</button><button type="button" id="rpp-nav-follow" aria-pressed="true">追従 ON</button><button type="button" id="rpp-nav-settings" aria-expanded="false">⚙</button><button type="button" id="rpp-nav-compact" aria-pressed="false">− 縮小</button><button type="button" id="rpp-nav-stop">終了 ×</button></div></div>
+ <div class="nav-head"><strong>🚴 RIDE NAV v9.76</strong><div class="nav-head-actions"><button type="button" id="rpp-nav-orientation" aria-pressed="false" title="地図の向きを切替：北固定／進行方向固定">NORTH UP</button><button type="button" id="rpp-nav-bird" aria-pressed="false" title="俯瞰角度を切替：2D／3D">3D</button><button type="button" id="rpp-nav-follow" aria-pressed="true">追従 ON</button><button type="button" id="rpp-nav-settings" aria-expanded="false">⚙</button><button type="button" id="rpp-nav-compact" aria-pressed="false">− 縮小</button><button type="button" id="rpp-nav-stop">終了 ×</button></div></div>
  <div class="nav-next"><span id="rpp-nav-symbol">↑</span><div id="rpp-nav-instruction" aria-live="polite">GPS取得中…</div></div>
  <div class="nav-metrics"><div>残距離<b id="rpp-nav-remain">— km</b></div><div>到着予想<b id="rpp-nav-eta">—:—</b></div><div><span id="rpp-nav-delay-label">予定通過との差</span><b id="rpp-nav-delay">—</b></div></div>
  <div style="display:flex;gap:5px;align-items:center;justify-content:space-between"><div id="rpp-nav-plan">予定出発 —</div><button type="button" id="rpp-nav-live-auto">AUTO</button></div>
@@ -16389,7 +16389,7 @@ body.rpp-nav-active #map-stage #fs-mini-panel,body.rpp-nav-active #map-stage #ma
   <div class="nav-controls"><button type="button" id="rpp-nav-overview">全景</button><button type="button" id="rpp-nav-timebase">基準：自動</button><button type="button" id="rpp-nav-resume-now">現在地から再開</button><button type="button" id="rpp-nav-route-light" aria-pressed="true">日照 ON</button><button type="button" id="rpp-nav-stops-toggle">立寄り 0</button></div><div id="rpp-nav-stops" hidden></div>
   <div id="rpp-nav-candidates" hidden style="margin:5px 0"><label>コース上の位置候補 <select id="rpp-nav-candidate"></select></label><button id="rpp-nav-candidate-apply" type="button">選択地点から再開</button></div>
   <div class="nav-controls"><label>予定速度 <input id="rpp-nav-speed" type="number" min="3" max="60" step="0.5" value="25" inputmode="decimal"> km/h</label><button type="button" id="rpp-nav-voice" aria-pressed="true">音声 ON</button><button type="button" id="rpp-nav-voice-language" aria-pressed="false" title="音声案内の言語を切り替える">音声：日本語</button></div>
-  <div class="nav-controls" style="margin-top:4px"><button type="button" id="rpp-nav-auto" aria-pressed="true">自動リルート ON</button><span style="font-size:10px;color:var(--text2)">復帰検索は必要時のみ・回数制限なし</span></div>
+  <div class="nav-controls" style="margin-top:4px"><button type="button" id="rpp-nav-auto" aria-pressed="true">自動リルート ON</button><span style="font-size:10px;color:var(--text2)">復帰検索は10秒間隔・回数制限なし</span></div>
   <div style="font-size:10px;color:var(--text2);margin-top:4px">開始差はナビ起動と予定出発の差。予定通過との差は設定所要時間と距離の比率による概算。日照は端末時刻・GPS位置による天文推定。</div>
  </div>
 </section>
@@ -16424,12 +16424,12 @@ var rppNavCore=(()=>{
   const p=point(f.point),acc=Number(f.accuracy),time=Number(f.time);if(!p||!Number.isFinite(acc)||acc>65||!Number.isFinite(time))return {unreliable:true};
   const m=s.m,delta=Math.min(300,Math.max(0,(time-s.time)/1000)),max=s.initialized?Math.min(m.total,s.progress+Math.max(180,delta*22)):m.total,min=s.initialized?Math.max(0,s.progress-100):0;
   const q=project(m,p,min,max);const limit=Math.max(45,acc*1.6);
-  if(!q||q.distance>limit){s.offCount++;return {progress:s.progress,remaining:m.total-s.progress,off:s.offCount>=3,uncertain:true,distance:q?.distance??Infinity,next:null,arrived:false};}
+  if(!q||q.distance>limit){s.offCount++;return {progress:s.progress,remaining:m.total-s.progress,off:s.offCount>=3||(s.offCount>=2&&acc<=25&&q&&q.distance>=Math.max(80,acc*2.5)),uncertain:true,distance:q?.distance??Infinity,next:null,arrived:false};}
   s.offCount=0;s.progress=Math.max(s.progress,q.at);s.initialized=true;s.time=time;
   const remaining=Math.max(0,m.total-s.progress);const next=m.turns.find(x=>x.at>s.progress+8);return {progress:s.progress,remaining,off:false,distance:q.distance,next:next?{...next,distance:next.at-s.progress}:null,arrived:remaining<22&&distance(p,m.path.at(-1))<30};
  }
- function rerouteWait(s,now){const failures=Math.max(0,s.failures||0),interval=failures?Math.min(300000,60000*2**Math.min(3,failures-1)):30000;return s.calls?Math.max(0,interval-(now-s.last)):0;}
- function canReroute(s,now){return !s.pending&&rerouteWait(s,now)===0;}
+ function rerouteWait(s,now,manual=false){const failures=Math.max(0,s.failures||0),interval=!manual&&failures?Math.min(60000,15000*2**Math.min(2,failures-1)):10000;return s.calls?Math.max(0,interval-(now-s.last)):0;}
+ function canReroute(s,now,manual=false){return !s.pending&&rerouteWait(s,now,manual)===0;}
  function planInfo(p,now,progress,total){if(!p||![p.start,p.durationMin,p.activated,now,progress,total].every(Number.isFinite)||p.durationMin<=0||total<=0)return null;const expected=p.start+clamp(progress/total,0,1)*p.durationMin*60000;return {startDelay:Math.round((p.activated-p.start)/60000),delay:Math.round((now-expected)/60000),plannedFinish:p.start+p.durationMin*60000};}
  function sunClock(tw,lon,offset){if(!tw||![tw.civilRise,tw.sunrise,tw.sunset,tw.civilSet,lon,offset].every(Number.isFinite))return null;const fix=h=>((h-lon/15+offset)%24+24)%24;const out={civilRise:fix(tw.civilRise),sunrise:fix(tw.sunrise),sunset:fix(tw.sunset),civilSet:fix(tw.civilSet)};return out.civilRise<=out.sunrise&&out.sunrise<=out.sunset&&out.sunset<=out.civilSet?out:null;}
  function daylightGradient(s){if(!s)return '';const pct=h=>(h/24*100).toFixed(3)+'%';return 'linear-gradient(to right,#233259 0%,#233259 '+pct(s.civilRise)+',#c8a050 '+pct(s.civilRise)+',#c8a050 '+pct(s.sunrise)+',#ffdc64 '+pct(s.sunrise)+',#ffdc64 '+pct(s.sunset)+',#c8a050 '+pct(s.sunset)+',#c8a050 '+pct(s.civilSet)+',#233259 '+pct(s.civilSet)+',#233259 100%)';}
@@ -16610,7 +16610,7 @@ var rppNavCore=(()=>{
   else if(s.pending){phase='search';message='復帰ルート検索中…';}
   else if(s.connector){phase='route';const d=s.connector.track.m.total-s.connector.track.progress;message='青い線でコース復帰中｜復帰まで '+fmt(d);}
   else if(s.off){phase='off';message=!auto?'自動リルート OFF｜手動で復帰検索':s.calls>0&&wait>0?(s.lastError?s.lastError+'｜':'')+'次の検索まで '+wait+'秒':'自動復帰検索待ち';}
-  box.dataset.active=String(!!phase);box.dataset.phase=phase;t.textContent=message+(phase&&phase!=='gps'?'（検索 '+s.calls+'回）':'');b.hidden=phase==='route'||phase==='gps';e('rpp-nav-gps-retry').hidden=phase!=='gps';b.textContent=s.pending?'検索中…':'今すぐ検索';b.disabled=!s.off||!freshFix()||!!s.connector||!C.canReroute(s,Date.now());
+  box.dataset.active=String(!!phase);box.dataset.phase=phase;t.textContent=message+(phase&&phase!=='gps'?'（検索 '+s.calls+'回）':'');b.hidden=phase==='route'||phase==='gps';e('rpp-nav-gps-retry').hidden=phase!=='gps';const manualWait=Math.ceil(C.rerouteWait(s,Date.now(),true)/1000);b.textContent=s.pending?'検索中…':manualWait>0?'検索 '+manualWait+'秒':'今すぐ検索';b.disabled=!s.off||!freshFix()||!!s.connector||!C.canReroute(s,Date.now(),true);
  }
  function direction(r,ctx,add=0){const remain=r.remaining+add;e('rpp-nav-remain').textContent=(remain/1000).toFixed(1)+' km';const k=Number(e('rpp-nav-speed').value),eta=k>=3&&k<=60?Date.now()+remain/k*3600:NaN;e('rpp-nav-eta').textContent=Number.isFinite(eta)?clock(eta):'—:—';if(lastFix){scheduleInfo(lastFix,eta);liveSummary(lastFix,remain,k);}
   const next=r.next;if(next){e('rpp-nav-symbol').textContent=next.symbol;e('rpp-nav-instruction').textContent=fmt(next.distance)+'先 '+next.text;if(next.distance<300){const range=next.distance<70?70:300;say('turn',ctx+':'+Math.round(next.at)+':'+range,next);}}
@@ -16630,8 +16630,8 @@ var rppNavCore=(()=>{
   if(r.arrived){state.arrived=true;state.off=false;scheduleInfo(f,Date.now());if(wake){wake.release().catch(()=>{});wake=null;}e('rpp-nav-rejoin').disabled=true;say('arrived','arrived',null,true);e('rpp-nav-instruction').textContent='ゴールに到着';e('rpp-nav-remain').textContent='0.0 km';e('rpp-nav-eta').textContent='到着';status('ゴールに到着しました。終了ボタンでナビを終了してください。');return;}
   direction(r,'original');status('コース追従中｜端末内計算・検索 '+state.calls+'回'+(r.next?.approx?'｜曲がり角はコース形状からの目安':''));
  }
- function rejoin(){
-  if(!state||!freshFix()||!state.off||state.connector||!C.canReroute(state,Date.now()))return;
+ function rejoin(manual=false){
+  if(!state||!freshFix()||!state.off||state.connector||!C.canReroute(state,Date.now(),manual))return;
   if(!directionsService||!window.google?.maps?.TravelMode?.BICYCLING){state.lastError='自転車ルート検索不可';status('自転車用経路検索が利用できません。元のコースを確認してください。',true);return;}
   const n=serial,s=state,join=Math.min(s.original.m.total,s.original.progress+250),dest=C.at(s.original.m,join),origin=lastFix.point;
   s.pending=true;s.calls++;s.last=Date.now();s.lastError='';updateRejoinButton();e('rpp-nav-instruction').textContent='復帰ルート検索中…';e('rpp-nav-symbol').textContent='↻';status('自転車用の復帰ルートを検索中…',true);say('rerouting','rerouting:'+s.calls,null,true);
@@ -16652,7 +16652,7 @@ var rppNavCore=(()=>{
  e('rpp-nav-candidate-apply').onclick=()=>{if(!state||!lastFix)return;const selected=state.candidates[Number(e('rpp-nav-candidate').value)];if(selected){const q={...selected,distance:C.distance(lastFix.point,selected.point)};if(q.distance>Math.max(65,lastFix.accuracy*1.6)){status('位置が変わりました。現在地から再開を押して再取得してください。',true);return;}applyResume(q,lastFix,true);paintRoute(lastFix,true);if(q.distance<=Math.max(45,lastFix.accuracy*1.6))direction({remaining:state.original.m.total-state.original.progress,next:null},'original');}};
  e('rpp-nav-route-light').onclick=()=>{routeLight=!routeLight;button('rpp-nav-route-light',routeLight,'日照');if(lastFix)paintRoute(lastFix,true);};
  e('rpp-nav-compact').onclick=()=>compact(panel.dataset.compact!=='true');e('rpp-nav-settings').onclick=()=>{const details=e('rpp-nav-settings-panel');details.hidden=!details.hidden;e('rpp-nav-settings').setAttribute('aria-expanded',String(!details.hidden));};
- e('rpp-nav-auto').onclick=()=>{auto=!auto;button('rpp-nav-auto',auto,'自動リルート');if(state){updateRejoinButton();if(auto&&state.off)rejoin();}};e('rpp-nav-rejoin').onclick=rejoin;e('rpp-nav-gps-retry').onclick=()=>{requestFreshFix(true,true);};
+ e('rpp-nav-auto').onclick=()=>{auto=!auto;button('rpp-nav-auto',auto,'自動リルート');if(state){updateRejoinButton();if(auto&&state.off)rejoin();}};e('rpp-nav-rejoin').onclick=()=>rejoin(true);e('rpp-nav-gps-retry').onclick=()=>{requestFreshFix(true,true);};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state){lockScreen();if(!freshFix())requestFreshFix(false,true);else requestFreshFix();}});window.addEventListener('pagehide',()=>{if(state)stop();});
 })();
 </script>
