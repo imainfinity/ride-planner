@@ -75,7 +75,7 @@
  document.addEventListener('DOMContentLoaded',syncButtons);
 })();
 </script>
-<title>RIDE & RUN Planner v9.72 NORTH / HEAD UP</title>
+<title>RIDE & RUN Planner v9.74 AUTO REROUTE</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -1018,7 +1018,7 @@ body.sp-mode #compact-extra-toggle,body.sp-mode #locked-course-panel>.compact-me
 <!-- GPS再取得ボタン（常時表示） -->
 <button id="gps-retry-btn" onclick="returnToCurrentLocation()" title="現在地へ戻る" aria-label="現在地へ戻る" style="position:fixed;bottom:24px;right:16px;z-index:99998;background:rgba(66,133,244,0.92);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:none">◎</button>
 <header>
-  <h1>RIDE &amp; RUN Planner <span class="ver">v9.72 NORTH / HEAD UP</span></h1>
+  <h1>RIDE &amp; RUN Planner <span class="ver">v9.74 AUTO REROUTE</span></h1>
   <span class="sub">Google Maps ルート連携</span>
   <nav class="rpp-legal-links" aria-label="利用規約とプライバシー"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a></nav>
   <button type="button" class="rpp-theme-toggle" data-rpp-theme-toggle aria-pressed="false" aria-label="ナイトモードに切替" title="ナイトモードに切替" onclick="rppToggleNight()">☾</button>
@@ -16317,6 +16317,11 @@ addRider();addRider();
 <style>
 #rpp-nav-open{background:#16704e;color:#fff;border-color:#16704e;font-weight:850;white-space:nowrap;flex:0 1 auto;min-height:35px;padding:7px 20px;font-size:13px}body.sp-mode #rpp-nav-open{width:100%;flex:1 0 100%;min-height:38px}
 #rpp-nav-panel[hidden],#rpp-nav-panel [hidden]{display:none!important}
+#rpp-nav-recenter{display:none;position:absolute;left:12px;bottom:calc(max(70px,env(safe-area-inset-bottom)) + 8px);z-index:99992;padding:9px 12px;min-height:40px;border:1px solid #bdcee1;border-radius:22px;background:var(--bg);color:var(--text);font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 10px #0004;white-space:nowrap}
+body.rpp-nav-active #rpp-nav-recenter{display:block}
+#rpp-nav-recenter[data-paused=true]{background:#1465db;color:white;border-color:#1465db}
+#rpp-nav-voice-language[aria-pressed=true]{background:#185fa5!important;color:white!important;border-color:#185fa5!important}
+
 #rpp-nav-vector-map{position:absolute;inset:0;width:100%;height:100%;z-index:99970;opacity:0;pointer-events:none}
 #rpp-nav-vector-map[data-visible=true]{opacity:1;pointer-events:auto}
 #rpp-nav-vector-map[hidden]{display:none!important}
@@ -16341,6 +16346,11 @@ addRider();addRider();
 #rpp-nav-panel .nav-settings-panel{border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
 #rpp-nav-status{line-height:1.35;color:var(--text2);font-size:10px;overflow-wrap:anywhere}
 #rpp-nav-status[data-warning=true]{color:#c2410c;font-weight:800}
+#rpp-nav-recovery{display:none}
+#rpp-nav-recovery[data-active=true]{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:5px 6px;margin:4px 0;border:1px solid #94b9ed;border-radius:7px;background:#eaf3ff;color:#174b90;font-size:10px;font-weight:750}
+#rpp-nav-recovery[data-active=true] button{background:#fff;color:#174b90;border-color:#94b9ed;white-space:nowrap}
+#rpp-nav-recovery[data-phase=route]{border-color:#4294ee}
+#rpp-nav-panel[data-compact=true] #rpp-nav-status[data-warning=true]{display:block}
 #rpp-nav-plan{font-size:10px;color:var(--text2);line-height:1.35;overflow-wrap:anywhere}
 #rpp-nav-delay[data-late=true]{color:#d97706}#rpp-nav-delay[data-late=false]{color:var(--green)}
 #rpp-nav-daylight{margin-top:6px;font-size:10px;line-height:1.25}
@@ -16356,6 +16366,7 @@ addRider();addRider();
 #rpp-nav-panel[data-compact=true] .nav-next{margin:0 0 1px}
 body.rpp-nav-active #map-stage #fs-mini-panel,body.rpp-nav-active #map-stage #map-poi-floating,body.rpp-nav-active #map-stage #elev-wrap,body.rpp-nav-active #map-stage #map-hover,body.rpp-nav-active #map-stage #poi-radius-map-command,body.rpp-nav-active #map-stage #goal-flag-btn,body.rpp-nav-active #map-stage #route-info,body.rpp-nav-active #map-stage #daylight-panel{display:none!important}
 </style>
+<button type="button" id="rpp-nav-recenter" title="現在地に戻り自動追従を再開" aria-label="現在地に戻る">◎ 現在地</button>
 <div id="rpp-nav-vector-map" hidden data-visible="false" aria-label="バードビュー地図"></div>
 <section id="rpp-nav-panel" hidden data-compact="false" aria-label="走行ナビゲーション">
  <div class="nav-head"><strong>🚴 RIDE NAV</strong><div class="nav-head-actions"><button type="button" id="rpp-nav-orientation" aria-pressed="false" title="地図の向きを切替：北固定／進行方向固定">NORTH UP</button><button type="button" id="rpp-nav-bird" aria-pressed="false" title="俯瞰角度を切替：2D／3D">3D</button><button type="button" id="rpp-nav-follow" aria-pressed="true">追従 ON</button><button type="button" id="rpp-nav-settings" aria-expanded="false">⚙</button><button type="button" id="rpp-nav-compact" aria-pressed="false">− 縮小</button><button type="button" id="rpp-nav-stop">終了 ×</button></div></div>
@@ -16364,12 +16375,12 @@ body.rpp-nav-active #map-stage #fs-mini-panel,body.rpp-nav-active #map-stage #ma
  <div style="display:flex;gap:5px;align-items:center;justify-content:space-between"><div id="rpp-nav-plan">予定出発 —</div><button type="button" id="rpp-nav-live-auto">AUTO</button></div>
  <div id="rpp-nav-daylight"><div id="rpp-nav-daytext"><span id="rpp-nav-sunset">日没 —</span><span id="rpp-nav-light-left">薄暮終了 —</span><span id="rpp-nav-eta-light"></span></div><div id="rpp-nav-daybar" aria-label="現在地の日照時間・黒線は現在時刻、青線は到着予想時刻" title="黒線：現在時刻／青線：到着予想"><span id="rpp-nav-daynow" hidden></span><span id="rpp-nav-dayeta" hidden></span></div></div>
  <div class="nav-colors"><span><i style="background:#8a949d"></i>通過済み・対象外</span><span><i style="background:#ffdc64"></i>昼</span><span><i style="background:#c8a050"></i>薄暮</span><span><i style="background:#233259"></i>夜</span><span><i style="background:#e24b4a"></i>未確認</span></div>
- <div id="rpp-nav-status" role="status"></div><div id="rpp-nav-heading-note" style="font-size:10px;color:var(--text2)">方向：GPS取得待ち</div>
+ <div id="rpp-nav-recovery" data-active="false" data-phase="" role="status"><span id="rpp-nav-recovery-text"></span><button type="button" id="rpp-nav-rejoin" disabled>今すぐ検索</button></div><div id="rpp-nav-status" role="status"></div><div id="rpp-nav-heading-note" style="font-size:10px;color:var(--text2)">方向：GPS取得待ち</div>
  <div class="nav-settings-panel" id="rpp-nav-settings-panel" hidden>
   <div class="nav-controls"><button type="button" id="rpp-nav-overview">全景</button><button type="button" id="rpp-nav-timebase">基準：自動</button><button type="button" id="rpp-nav-resume-now">現在地から再開</button><button type="button" id="rpp-nav-route-light" aria-pressed="true">日照 ON</button><button type="button" id="rpp-nav-stops-toggle">立寄り 0</button></div><div id="rpp-nav-stops" hidden></div>
   <div id="rpp-nav-candidates" hidden style="margin:5px 0"><label>コース上の位置候補 <select id="rpp-nav-candidate"></select></label><button id="rpp-nav-candidate-apply" type="button">選択地点から再開</button></div>
-  <div class="nav-controls"><label>予定速度 <input id="rpp-nav-speed" type="number" min="3" max="60" step="0.5" value="25" inputmode="decimal"> km/h</label><button type="button" id="rpp-nav-voice" aria-pressed="true">音声 ON</button></div>
-  <div class="nav-controls" style="margin-top:4px"><button type="button" id="rpp-nav-rejoin" disabled>コースへ戻る（0/3）</button><button type="button" id="rpp-nav-auto" aria-pressed="false">自動リルート OFF</button></div>
+  <div class="nav-controls"><label>予定速度 <input id="rpp-nav-speed" type="number" min="3" max="60" step="0.5" value="25" inputmode="decimal"> km/h</label><button type="button" id="rpp-nav-voice" aria-pressed="true">音声 ON</button><button type="button" id="rpp-nav-voice-language" aria-pressed="false" title="音声案内の言語を切り替える">音声：日本語</button></div>
+  <div class="nav-controls" style="margin-top:4px"><button type="button" id="rpp-nav-auto" aria-pressed="true">自動リルート ON</button><span style="font-size:10px;color:var(--text2)">復帰検索は最大3回／ナビ</span></div>
   <div style="font-size:10px;color:var(--text2);margin-top:4px">開始差はナビ起動と予定出発の差。予定通過との差は設定所要時間と距離の比率による概算。日照は端末時刻・GPS位置による天文推定。</div>
  </div>
 </section>
@@ -16437,15 +16448,31 @@ var rppNavCore=(()=>{
   return null;
  }
  function viewMode(head,three,angle=0){return {vector:!!(head||three),heading:head&&Number.isFinite(angle)?relativeHeading(angle):0,tilt:three?48:0};}
- return {point,distance,bearing,at,build,session,update,canReroute,planInfo,sunClock,daylightGradient,resumeCandidates,resumePlan,routeRuns,navDirection,relativeHeading,viewMode};
+ function speechMessage(lang,event,turn){
+  const en=String(lang).toLowerCase().startsWith('en');
+  const messages={start:['ナビゲーションを開始します。','Navigation started.'],deviation:['コースを外れています。','You are off course.'],rerouting:['コースを外れました。復帰ルートを検索します。','Off course. Finding a route back.'],recovery:['青い復帰ルートに沿って進んでください。','Follow the blue route back to the course.'],returned:['コースに復帰しました。','You are back on the course.'],arrived:['ゴールに到着しました。','You have reached your destination.'],language:['日本語音声に切り替えました。','English voice guidance selected.']};
+  if(event!=='turn')return messages[event]?.[en?1:0]||'';
+  if(!turn||!Number.isFinite(turn.distance))return '';
+  const m=Math.max(0,Math.round(turn.distance/10)*10),dirs={'左折':['左折です','turn left'],'右折':['右折です','turn right'],'斜め左方向':['斜め左方向へ進みます','bear left'],'斜め右方向':['斜め右方向へ進みます','bear right'],'Uターン':['Uターンです','make a U-turn'],'ロータリー':['ロータリーです','enter the roundabout'],'分岐':['分岐です','approach the fork'],'右方向へ（コース形状）':['コースに沿って右方向へ進みます','bear right following the course'],'左方向へ（コース形状）':['コースに沿って左方向へ進みます','bear left following the course']};
+  const dir=dirs[turn.text]||['コースに沿って進みます','follow the course'];return en?'In '+m+' meters, '+dir[1]+'.':m+'メートル先、'+dir[0]+'。';
+ }
+ function shouldResumeFollow(anchor,fix){if(!anchor||!fix||!point(anchor.point)||!point(fix.point)||![anchor.accuracy,fix.accuracy,anchor.time,fix.time].every(Number.isFinite)||anchor.accuracy>65||fix.accuracy>65||fix.time-anchor.time<2000)return false;const d=distance(anchor.point,fix.point);return d>=Math.max(30,anchor.accuracy*1.5,fix.accuracy*1.5);}
+ return {point,distance,bearing,project,at,build,session,update,canReroute,planInfo,sunClock,daylightGradient,resumeCandidates,resumePlan,routeRuns,navDirection,relativeHeading,viewMode,speechMessage,shouldResumeFollow};
 })();
  /* RPP_NAV_CORE_END */
 (function(){
- const C=rppNavCore,e=id=>document.getElementById(id),panel=e('rpp-nav-panel'),stage=e('map-stage'),vectorHost=e('rpp-nav-vector-map');stage?.appendChild(vectorHost);stage?.appendChild(panel);
+ const C=rppNavCore,e=id=>document.getElementById(id),panel=e('rpp-nav-panel'),stage=e('map-stage'),vectorHost=e('rpp-nav-vector-map');stage?.appendChild(vectorHost);stage?.appendChild(panel);stage?.appendChild(e('rpp-nav-recenter'));
  let liveSnapshot=null,liveSequence=0;
- let state=null,serial=0,voice=true,follow=true,auto=false,wake=null,lastFix=null,lastSpoken='',lastSpeakAt=0,watchdog=0,dragHandle=null,bird=false,headUp=false,viewSequence=0,navHeading=null,mainCameraOriginal=null,vectorMap=null,vectorMarker=null,mainNavMarker=null,vectorConnector=null,vectorCheck=0,vectorListener=null,vectorDrag=null,routeLight=true,paintLines=[],paintKey='',paintTarget=null;
+ let state=null,serial=0,voice=true,voiceLang='ja-JP',follow=true,followResume=null,auto=true,wake=null,lastFix=null,lastSpoken='',lastSpeakAt=0,watchdog=0,dragHandle=null,bird=false,headUp=false,viewSequence=0,navHeading=null,mainCameraOriginal=null,vectorMap=null,vectorMarker=null,mainNavMarker=null,vectorConnector=null,vectorCheck=0,vectorListener=null,vectorDrag=null,routeLight=true,paintLines=[],paintKey='',paintTarget=null;
+ try{if(localStorage.getItem('rpp_nav_voice_language')==='en-US')voiceLang='en-US';}catch(_){}
  const fmt=m=>m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km';
- function status(msg,warning=false){e('rpp-nav-status').textContent=msg;e('rpp-nav-status').dataset.warning=String(warning);if(warning&&state?.off)e('rpp-nav-settings-panel').hidden=false;}
+ function voiceLanguageButton(){const b=e('rpp-nav-voice-language');b.setAttribute('aria-pressed',String(voiceLang==='en-US'));b.textContent=voiceLang==='en-US'?'Voice: English':'音声：日本語';}
+ function followUI(){const b=e('rpp-nav-follow');b.setAttribute('aria-pressed',String(follow));b.textContent=follow?'追従 ON':followResume?'追従 一時停止':'追従 OFF';e('rpp-nav-recenter').dataset.paused=String(!follow);}
+ function pauseFollow(temporary){if(!state)return;if(temporary&&(follow||followResume)){follow=false;followResume={anchor:lastFix?{point:lastFix.point,accuracy:lastFix.accuracy,time:lastFix.time}:null};}else if(!temporary){follow=false;followResume=null;}followUI();}
+ function resumeFollow(){if(!state)return;follow=true;followResume=null;followUI();if(lastFix&&Date.now()-lastFix.time<=25000){camera(lastFix,state.connector?.track||state.original,!state.off);return;}const n=serial;status('現在地を取得中…');navigator.geolocation.getCurrentPosition(pos=>{if(state&&n===serial){setBlueDot(pos.coords.latitude,pos.coords.longitude);fix(pos);if(lastFix)camera(lastFix,state.connector?.track||state.original,!state.off);}},()=>{if(state&&n===serial)status('現在地を取得できません。GPSの許可を確認してください。',true);},{enableHighAccuracy:true,maximumAge:0,timeout:15000});}
+ function maybeResumeFollow(f){if(!followResume||follow)return;if(!followResume.anchor){followResume.anchor={point:f.point,accuracy:f.accuracy,time:f.time};return;}if(C.shouldResumeFollow(followResume.anchor,f)){follow=true;followResume=null;followUI();}}
+ 
+ function status(msg,warning=false){e('rpp-nav-status').textContent=msg;e('rpp-nav-status').dataset.warning=String(warning);}
  function compact(on){panel.dataset.compact=String(on);e('rpp-nav-compact').setAttribute('aria-pressed',String(on));e('rpp-nav-compact').textContent=on?'＋ 展開':'− 縮小';if(on){e('rpp-nav-settings-panel').hidden=true;e('rpp-nav-settings').setAttribute('aria-expanded','false');}}
  const clock=t=>new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',hour12:false});
  const signed=n=>n===0?'予定通り':(n>0?'+':'−')+Math.abs(n)+'分';
@@ -16501,7 +16528,7 @@ var rppNavCore=(()=>{
  function restoreBird(){viewSequence++;clearTimeout(vectorCheck);vectorCheck=0;bird=false;headUp=false;navHeading=null;vectorHost.dataset.visible='false';vectorHost.hidden=true;try{gmap.setHeading?.(0);gmap.setTilt?.(0);}catch(_){}window.rppRouteStopsRenderNav?.();if(vectorMarker)vectorMarker.setMap(null);if(vectorConnector){vectorConnector.setMap(null);vectorConnector=null;}viewButtons();if(state&&lastFix){camera(lastFix,state.connector?.track||state.original,!state.off);paintRoute(lastFix,true);}}
  function vectorReady(){if(!state||!wantsVector()||vectorMap?.getRenderingType?.()!=='VECTOR')return false;vectorHost.dataset.visible='true';window.rppRouteStopsRenderNav?.();viewButtons();clearTimeout(vectorCheck);vectorCheck=0;try{google.maps.event?.trigger(vectorMap,'resize');vectorMap.setHeadingInteractionEnabled?.(headUp);vectorMap.setTiltInteractionEnabled?.(bird);}catch(_){}if(lastFix){camera(lastFix,state.connector?.track||state.original,!state.off);paintRoute(lastFix,true);}else{try{const mode=C.viewMode(headUp,bird);vectorMap.moveCamera({heading:mode.heading,tilt:mode.tilt});}catch(_){}}return true;}
  function vectorFailed(msg){const wasHead=headUp,wasBird=bird;restoreBird();if(wasBird)e('rpp-nav-bird').textContent='3D不可';if(wasHead)e('rpp-nav-orientation').title='HEAD UPはベクター地図対応端末で利用可能。タップして再試行';status(msg,true);}
- async function setView(){if(!state)return;if(!wantsVector()){restoreBird();return;}follow=true;button('rpp-nav-follow',true,'追従');navHeading=null;viewButtons(true);const n=serial,v=++viewSequence;clearTimeout(vectorCheck);vectorCheck=0;
+ async function setView(){if(!state)return;if(!wantsVector()){restoreBird();return;}follow=true;followResume=null;followUI();navHeading=null;viewButtons(true);const n=serial,v=++viewSequence;clearTimeout(vectorCheck);vectorCheck=0;
   try{
    vectorHost.hidden=false;if(!vectorMap)vectorHost.dataset.visible='false';
    if(!vectorMap){
@@ -16510,7 +16537,7 @@ var rppNavCore=(()=>{
     const center=lastFix?.point||state.original.m.path[0],mode=C.viewMode(headUp,bird);
     vectorMap=new lib.Map(vectorHost,{center,zoom:17,renderingType:lib.RenderingType?.VECTOR||google.maps.RenderingType?.VECTOR||'VECTOR',mapTypeId:'roadmap',tilt:mode.tilt,heading:mode.heading,tiltInteractionEnabled:bird,headingInteractionEnabled:headUp,gestureHandling:'greedy',disableDefaultUI:true,zoomControl:true,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
     vectorListener=vectorMap.addListener('renderingtype_changed',()=>{if(wantsVector()){if(!vectorReady()&&vectorHost.dataset.visible==='true')vectorFailed('向き・俯瞰表示に対応できないため、NORTH UP・2D表示を継続します。');}});
-    vectorMap.addListener('heading_changed',()=>{if(wantsVector()&&lastFix&&vectorHost.dataset.visible==='true'){try{positionMarker(vectorMap,lastFix,vectorMap.getHeading?.()||0)}catch(_){}}});vectorDrag=vectorMap.addListener('dragstart',()=>{if(state&&wantsVector()){follow=false;button('rpp-nav-follow',false,'追従');}});
+    vectorMap.addListener('heading_changed',()=>{if(wantsVector()&&lastFix&&vectorHost.dataset.visible==='true'){try{positionMarker(vectorMap,lastFix,vectorMap.getHeading?.()||0)}catch(_){}}});vectorDrag=vectorMap.addListener('dragstart',()=>{if(state&&wantsVector())pauseFollow(true);});
    }
    if(vectorReady())return;
    vectorCheck=setTimeout(()=>{if(state&&n===serial&&v===viewSequence&&wantsVector()&&!vectorReady()){const mode=vectorMap?.getRenderingType?.()||'不明';vectorFailed('HEAD UP・3D用地図を表示できません（描画 '+mode+'）。NORTH UP・2Dで案内を続けます。');}},12000);
@@ -16525,7 +16552,7 @@ var rppNavCore=(()=>{
   }catch(_){restoreBird();gmap.panTo(f.point);}
  }
  function button(id,on,label){const b=e(id);b.setAttribute('aria-pressed',String(on));b.textContent=label+' '+(on?'ON':'OFF');}
- function say(msg,key){if(!voice||!window.speechSynthesis||!window.SpeechSynthesisUtterance||key===lastSpoken||Date.now()-lastSpeakAt<4500)return;lastSpoken=key;lastSpeakAt=Date.now();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ja-JP';speechSynthesis.speak(u);}catch(_){}}
+ function say(event,key,turn=null,force=false){if(!voice||!window.speechSynthesis||!window.SpeechSynthesisUtterance||!force&&(key===lastSpoken||Date.now()-lastSpeakAt<4500))return;const msg=C.speechMessage(voiceLang,event,turn);if(!msg)return;lastSpoken=key;lastSpeakAt=Date.now();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang=voiceLang;const voices=typeof speechSynthesis.getVoices==='function'?speechSynthesis.getVoices():[],prefix=voiceLang.split('-')[0],match=voices.filter(v=>String(v.lang||'').toLowerCase().startsWith(prefix));const selected=match.find(v=>v.localService&&v.lang===voiceLang)||match.find(v=>v.localService)||match.find(v=>v.lang===voiceLang)||match[0];if(selected)u.voice=selected;speechSynthesis.speak(u);}catch(_){}}
  const maneuver=m=>{m=String(m||'');if(/uturn/.test(m))return ['↶','Uターン'];if(/roundabout/.test(m))return ['⟳','ロータリー'];if(/left/.test(m))return ['↰',/slight/.test(m)?'斜め左方向':'左折'];if(/right/.test(m))return ['↱',/slight/.test(m)?'斜め右方向':'右折'];if(/fork|merge|ramp/.test(m))return ['↑','分岐'];return null;};
  function collect(results){const out=[];for(const r of results||[])for(const leg of r?.routes?.[0]?.legs||[])for(const step of leg.steps||[]){const d=maneuver(step.maneuver);if(d)out.push({point:step.start_location||step.path?.[0],symbol:d[0],text:d[1]});}return out;}
  function sourceResults(){if(window._gpxImportedPath===lastRoutePath||window._routeData?.source==='gpx')return [];if(window._lastRouteEditRequestId===window._routeCalcSeq&&Array.isArray(window._lastRouteEditResults))return window._lastRouteEditResults;return lastRouteResult?[lastRouteResult]:[];}
@@ -16535,55 +16562,66 @@ var rppNavCore=(()=>{
  function start(){if(state)return;if(!gmap||!navigator.geolocation||!Array.isArray(lastRoutePath)||lastRoutePath.length<2){notifyRouteEdit('先に走行コースを作成またはGPXを読み込んでください');return;}if(_routeCalculating){notifyRouteEdit('コース計算の完了を待ってください');return;}
   const results=sourceResults();if(results.some(r=>!r||['unresolved','hypothetical','manual'].includes(r.mode))){alert('未確認・直線近似の区間があるため、ナビを開始できません。通行可能な道路コースを確認してください。');return;}
   try{const model=C.build(lastRoutePath,collect(results));state={original:C.session(model),ref:lastRoutePath,seq:window._routeCalcSeq,calls:0,last:0,pending:false,connector:null,off:false,fixTime:0,plan:readPlan(Date.now()),timeMode:'auto',resumeBase:null,initialLocated:false,candidates:[],seek:0};}catch(err){notifyRouteEdit(err.message);return;}
-  serial++;window.rppNavActive=true;mainCameraOriginal={heading:gmap.getHeading?.(),tilt:gmap.getTilt?.()};try{gmap.setHeading?.(0);gmap.setTilt?.(0);}catch(_){}voice=true;follow=true;auto=false;bird=false;headUp=false;navHeading=null;viewButtons();routeLight=true;clearPaint();compact(false);button('rpp-nav-route-light',true,'日照');e('rpp-nav-timebase').textContent='基準：自動';e('rpp-nav-candidates').hidden=true;e('rpp-nav-settings-panel').hidden=true;e('rpp-nav-settings').setAttribute('aria-expanded','false');e('rpp-nav-bird').textContent='3D';e('rpp-nav-bird').setAttribute('aria-pressed','false');lastSpoken='';lastSpeakAt=0;lastFix=null;
+  serial++;window.rppNavActive=true;mainCameraOriginal={heading:gmap.getHeading?.(),tilt:gmap.getTilt?.()};try{gmap.setHeading?.(0);gmap.setTilt?.(0);}catch(_){}voice=true;follow=true;followResume=null;auto=true;bird=false;headUp=false;navHeading=null;viewButtons();routeLight=true;clearPaint();compact(false);button('rpp-nav-route-light',true,'日照');e('rpp-nav-timebase').textContent='基準：自動';e('rpp-nav-candidates').hidden=true;e('rpp-nav-settings-panel').hidden=true;e('rpp-nav-settings').setAttribute('aria-expanded','false');e('rpp-nav-bird').textContent='3D';e('rpp-nav-bird').setAttribute('aria-pressed','false');lastSpoken='';lastSpeakAt=0;lastFix=null;
   cancelPOISelect(true);toggleMapFocusMode(true);document.body.classList.add('rpp-nav-active');panel.hidden=false;window.rppRouteStopsRenderNav?.();
   const sp=Number(e('modal-spd')?.value),ratio=Number(e('modal-ratio')?.value);const plannedSpeed=state.plan?state.original.m.total/1000/(state.plan.durationMin/60):NaN;e('rpp-nav-speed').value=Number.isFinite(plannedSpeed)&&plannedSpeed>=3&&plannedSpeed<=60?Math.round(plannedSpeed*2)/2:sp>0&&ratio>0?Math.max(3,Math.min(60,Math.round(sp*ratio/100*2)/2)):25;
-  button('rpp-nav-voice',voice,'音声');button('rpp-nav-follow',follow,'追従');button('rpp-nav-auto',auto,'自動リルート');e('rpp-nav-remain').textContent='— km';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-symbol').textContent='↑';e('rpp-nav-instruction').textContent='GPS取得中…';e('rpp-nav-delay').textContent='—';e('rpp-nav-plan').textContent=state.plan?'予定出発 '+clock(state.plan.start)+'｜ナビ開始差 '+signed(Math.round((state.plan.activated-state.plan.start)/60000)):'予定時刻未設定';status('GPSを取得します。ルート上の自転車通行可否は原本・現地標識を優先してください。');
-  e('rpp-nav-rejoin').disabled=true;e('rpp-nav-rejoin').textContent='コースへ戻る（0/3）';dragHandle=gmap.addListener('dragstart',()=>{if(state&&follow){follow=false;button('rpp-nav-follow',false,'追従');}});
-  lockScreen();say('ナビゲーションを開始します','start');
+  button('rpp-nav-voice',voice,'音声');voiceLanguageButton();followUI();button('rpp-nav-auto',auto,'自動リルート');e('rpp-nav-remain').textContent='— km';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-symbol').textContent='↑';e('rpp-nav-instruction').textContent='GPS取得中…';e('rpp-nav-delay').textContent='—';e('rpp-nav-plan').textContent=state.plan?'予定出発 '+clock(state.plan.start)+'｜ナビ開始差 '+signed(Math.round((state.plan.activated-state.plan.start)/60000)):'予定時刻未設定';status('GPSを取得します。ルート上の自転車通行可否は原本・現地標識を優先してください。');
+  updateRejoinButton();dragHandle=gmap.addListener('dragstart',()=>{if(state)pauseFollow(true);});
+  lockScreen();say('start','start');
   const n=serial;navigator.geolocation.getCurrentPosition(pos=>{if(state&&n===serial){setBlueDot(pos.coords.latitude,pos.coords.longitude);fix(pos);setTimeout(()=>{if(state&&n===serial&&follow&&lastFix){camera(lastFix,state.connector?.track||state.original,!state.off);}},300);}},err=>{if(state&&n===serial)status('GPSを取得できません。位置情報の許可・電波を確認してください。',true)},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
-  watchdog=setInterval(()=>{if(!state)return;if(!document.body.classList.contains('map-focus-mode')||state.ref!==lastRoutePath||state.seq!==window._routeCalcSeq){stop('ナビを終了しました。コース変更時は再開してください。');return;}if(state.arrived)return;if(state.fixTime&&Date.now()-state.fixTime>25000){hideHeadingMarkers();e('rpp-nav-instruction').textContent='GPS更新待ち';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-delay').textContent='—';status('位置情報が古くなりました。現在位置を確認してください。',true);e('rpp-nav-rejoin').disabled=true;}else if(lastFix&&state.off)updateRejoinButton();},2000);
+  watchdog=setInterval(()=>{if(!state)return;if(!document.body.classList.contains('map-focus-mode')||state.ref!==lastRoutePath||state.seq!==window._routeCalcSeq){stop('ナビを終了しました。コース変更時は再開してください。');return;}if(state.arrived)return;if(state.fixTime&&Date.now()-state.fixTime>25000){hideHeadingMarkers();e('rpp-nav-instruction').textContent='GPS更新待ち';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-delay').textContent='—';status('位置情報が古くなりました。現在位置を確認してください。',true);updateRejoinButton();requestFreshFix();}else if(lastFix&&state.off){updateRejoinButton();if(auto&&C.canReroute(state,Date.now()))rejoin();}},2000);
  }
- function updateRejoinButton(){if(!state)return;e('rpp-nav-rejoin').textContent='コースへ戻る（'+state.calls+'/3）';e('rpp-nav-rejoin').disabled=!state.off||!lastFix||!!state.connector||!C.canReroute(state,Date.now())||Date.now()-state.fixTime>25000;}
+ function freshFix(){return !!(state&&lastFix&&Date.now()-lastFix.time<=25000);}
+ function requestFreshFix(){if(!state||state.arrived||document.hidden||state.gpsRequest||Date.now()-(state.lastGpsRequest||0)<15000)return;const n=serial,s=state;s.gpsRequest=true;s.lastGpsRequest=Date.now();navigator.geolocation.getCurrentPosition(pos=>{if(state!==s||serial!==n)return;s.gpsRequest=false;setBlueDot(pos.coords.latitude,pos.coords.longitude);fix(pos);},()=>{if(state===s)s.gpsRequest=false;},{enableHighAccuracy:true,maximumAge:0,timeout:12000});}
+ function updateRejoinButton(){if(!state)return;const b=e('rpp-nav-rejoin'),box=e('rpp-nav-recovery'),t=e('rpp-nav-recovery-text'),s=state,wait=Math.max(0,Math.ceil((120000-(Date.now()-s.last))/1000));let phase='',message='';
+  if(s.pending){phase='search';message='復帰ルート検索中…';}
+  else if(!freshFix()&&(s.off||s.connector)){phase='gps';message='GPS更新待ち｜復帰案内を一時停止';}
+  else if(s.connector){phase='route';const d=s.connector.track.m.total-s.connector.track.progress;message='青い線でコース復帰中｜復帰まで '+fmt(d);}
+  else if(s.off){phase='off';message=s.calls>=3?'検索上限に達しました。元のコースを確認':!auto?'自動リルート OFF｜手動で復帰検索':s.calls>0&&wait>0?(s.lastError?s.lastError+'｜':'')+'次の検索まで '+wait+'秒':'自動復帰検索待ち';}
+  box.dataset.active=String(!!phase);box.dataset.phase=phase;t.textContent=message+(phase?'（'+s.calls+'/3）':'');b.hidden=phase==='route'||phase==='gps';b.textContent=s.pending?'検索中…':s.calls>=3?'上限到達':'今すぐ検索';b.disabled=!s.off||!freshFix()||!!s.connector||!C.canReroute(s,Date.now());
+ }
  function direction(r,ctx,add=0){const remain=r.remaining+add;e('rpp-nav-remain').textContent=(remain/1000).toFixed(1)+' km';const k=Number(e('rpp-nav-speed').value),eta=k>=3&&k<=60?Date.now()+remain/k*3600:NaN;e('rpp-nav-eta').textContent=Number.isFinite(eta)?clock(eta):'—:—';if(lastFix){scheduleInfo(lastFix,eta);liveSummary(lastFix,remain,k);}
-  const next=r.next;if(next){e('rpp-nav-symbol').textContent=next.symbol;e('rpp-nav-instruction').textContent=fmt(next.distance)+'先 '+next.text;if(next.distance<300){const range=next.distance<70?70:300;say(fmt(next.distance)+'先、'+next.text,ctx+':'+Math.round(next.at)+':'+range);}}
+  const next=r.next;if(next){e('rpp-nav-symbol').textContent=next.symbol;e('rpp-nav-instruction').textContent=fmt(next.distance)+'先 '+next.text;if(next.distance<300){const range=next.distance<70?70:300;say('turn',ctx+':'+Math.round(next.at)+':'+range,next);}}
   else{e('rpp-nav-symbol').textContent='↑';e('rpp-nav-instruction').textContent=ctx==='connector'?'コースへの復帰方向へ':'コースに沿って進む';}
  }
  function fix(pos){if(!state||state.arrived||!pos?.coords)return;if(state.ref!==lastRoutePath||state.seq!==window._routeCalcSeq){stop('コースが変更されたためナビを終了しました');return;}const now=Date.now();if(!Number.isFinite(pos.timestamp)||now-pos.timestamp>25000)return;const f={point:{lat:pos.coords.latitude,lng:pos.coords.longitude},accuracy:pos.coords.accuracy,time:pos.timestamp,heading:pos.coords.heading,speed:pos.coords.speed};
   if(state.fixTime&&f.time<=state.fixTime)return;
   if(!state.initialLocated&&Number.isFinite(f.accuracy)&&f.accuracy<=65){const q=candidateList(f);if(q){applyResume(q,f,false);if(state.candidates.length>1&&q.at>100&&q.at<state.original.m.total-100){e('rpp-nav-settings-panel').hidden=false;status('経路が重なる地点です。候補から現在地点を確認できます。',true);}}}
-  const track=state.connector?.track||state.original,r=C.update(track,f);if(r.unreliable){lastFix=null;hideHeadingMarkers();state.off=false;status('GPS精度が低いため案内を一時停止しています。',true);e('rpp-nav-instruction').textContent='GPS精度を確認';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-delay').textContent='—';e('rpp-nav-rejoin').disabled=true;return;}
-  f.direction=C.navDirection(f,lastFix,track,!r.uncertain);state.fixTime=f.time;lastFix=f;window.rppRouteStopsGPS?.(f.point);camera(f,track,!r.uncertain);paintRoute(f);
-  if(r.uncertain){scheduleInfo(f,NaN);state.off=r.off;e('rpp-nav-instruction').textContent=r.off?'⚠ コースを外れています':'コース位置を確認中…';e('rpp-nav-symbol').textContent='!';e('rpp-nav-eta').textContent='—:—';status(r.off?'コースから約'+fmt(r.distance)+'離れています。安全な場所で確認してください。':'GPSの誤差を確認しています。',true);
-   if(r.off){say('コースを外れています','deviation');if(state.connector){clearConnector();}updateRejoinButton();if(auto&&C.canReroute(state,now))rejoin();}return;}
+  const track=state.connector?.track||state.original,r=C.update(track,f);if(r.unreliable){track.offCount=0;lastFix=null;hideHeadingMarkers();status('GPS精度が低いため案内を一時停止しています。',true);e('rpp-nav-instruction').textContent='GPS精度を確認';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-delay').textContent='—';updateRejoinButton();return;}
+  f.direction=C.navDirection(f,lastFix,track,!r.uncertain);state.fixTime=f.time;lastFix=f;maybeResumeFollow(f);window.rppRouteStopsGPS?.(f.point);camera(f,track,!r.uncertain);paintRoute(f);
+  // If the rider naturally rejoins the original course, end the connector without another API call.
+  if(state.connector){const o=state.original,q=C.project(o.m,f.point,Math.max(0,o.progress-20),Math.min(o.m.total,state.connector.join+250));if(r.arrived||q&&q.distance<=Math.min(25,Math.max(12,f.accuracy*1.3))){o.progress=Math.max(o.progress,r.arrived?state.connector.join:q.at);o.initialized=true;o.time=f.time;o.offCount=0;clearConnector();state.off=false;state.lastError='';const back=C.update(o,f);paintRoute(f,true);updateRejoinButton();if(!back.uncertain)direction(back,'original');status('元のコースに復帰しました');say('returned','returned:'+state.calls,null,true);return;}}
+  if(r.uncertain){scheduleInfo(f,NaN);state.off=r.off;e('rpp-nav-instruction').textContent=state.pending?'復帰ルート検索中…':r.off?'⚠ コースアウト':'コース位置を確認中…';e('rpp-nav-symbol').textContent=state.pending?'↻':'!';e('rpp-nav-eta').textContent='—:—';status(r.off?'コースから約'+fmt(r.distance)+'離れています。':'GPSの誤差を確認しています。',true);
+   if(r.off){if(state.connector){clearConnector();state.lastError='復帰ルートから逸脱';}updateRejoinButton();if(auto&&C.canReroute(state,now))rejoin();else if(!auto)say('deviation','deviation');}else updateRejoinButton();return;}
   state.off=false;updateRejoinButton();
-  if(state.connector){const join=state.connector.join;if(r.arrived){state.original.progress=join;state.original.initialized=true;state.original.time=f.time;clearConnector();status('元のコースに復帰しました');say('コースに復帰しました','returned');return;}direction(r,'connector',state.original.m.total-join);status('復帰ルート案内中・元のコースは変更していません');return;}
-  if(r.arrived){state.arrived=true;state.off=false;scheduleInfo(f,Date.now());if(wake){wake.release().catch(()=>{});wake=null;}e('rpp-nav-rejoin').disabled=true;say('ゴールに到着しました','arrived');e('rpp-nav-instruction').textContent='ゴールに到着';e('rpp-nav-remain').textContent='0.0 km';e('rpp-nav-eta').textContent='到着';status('ゴールに到着しました。終了ボタンでナビを終了してください。');return;}
+  if(state.connector){const join=state.connector.join;direction(r,'connector',state.original.m.total-join);status('青い線に沿って復帰｜元のコースは保持');updateRejoinButton();return;}
+  if(r.arrived){state.arrived=true;state.off=false;scheduleInfo(f,Date.now());if(wake){wake.release().catch(()=>{});wake=null;}e('rpp-nav-rejoin').disabled=true;say('arrived','arrived',null,true);e('rpp-nav-instruction').textContent='ゴールに到着';e('rpp-nav-remain').textContent='0.0 km';e('rpp-nav-eta').textContent='到着';status('ゴールに到着しました。終了ボタンでナビを終了してください。');return;}
   direction(r,'original');status('コース追従中｜端末内計算・検索 '+state.calls+'/3'+(r.next?.approx?'｜曲がり角はコース形状からの目安':''));
  }
  function rejoin(){
-  if(!state||!lastFix||!state.off||state.connector||!C.canReroute(state,Date.now())||Date.now()-state.fixTime>25000)return;
-  if(!directionsService||!window.google?.maps?.TravelMode?.BICYCLING){status('自転車用経路検索が利用できません。元のコースを確認してください。',true);return;}
+  if(!state||!freshFix()||!state.off||state.connector||!C.canReroute(state,Date.now()))return;
+  if(!directionsService||!window.google?.maps?.TravelMode?.BICYCLING){state.lastError='自転車ルート検索不可';status('自転車用経路検索が利用できません。元のコースを確認してください。',true);return;}
   const n=serial,s=state,join=Math.min(s.original.m.total,s.original.progress+250),dest=C.at(s.original.m,join),origin=lastFix.point;
-  s.pending=true;s.calls++;s.last=Date.now();updateRejoinButton();status('元のコースへの復帰路を自転車モードで1回検索中…');
-  let settled=false;const done=(result,code)=>{if(settled)return;settled=true;clearTimeout(timer);if(!state||n!==serial||state!==s)return;s.pending=false;if(code!=='OK'||!result?.routes?.[0]){status('自転車用の復帰ルートを取得できません。元のコースは変更しません。',true);updateRejoinButton();return;}try{const model=C.build(detailedDirectionsPath(result.routes[0]),collect([result]));if(C.distance(model.path.at(-1),dest)>45)throw Error('復帰地点に接続できません');const line=new google.maps.Polyline({map:gmap,path:model.path,strokeColor:'#1679d1',strokeWeight:6,strokeOpacity:.9,icons:routeArrows(),clickable:false,zIndex:500});state.connector={track:C.session(model),join,line};state.off=false;status('復帰ルートを青色で表示しています。交通規制・現地標識を確認してください。');}catch(err){status('復帰ルートを使用できません：'+err.message,true);}updateRejoinButton();};
+  s.pending=true;s.calls++;s.last=Date.now();s.lastError='';updateRejoinButton();e('rpp-nav-instruction').textContent='復帰ルート検索中…';e('rpp-nav-symbol').textContent='↻';status('自転車用の復帰ルートを検索中…',true);say('rerouting','rerouting:'+s.calls,null,true);
+  let settled=false;const done=(result,code)=>{if(settled)return;settled=true;clearTimeout(timer);if(!state||n!==serial||state!==s)return;s.pending=false;if(!s.off||!freshFix()||s.original.progress>join){updateRejoinButton();return;}if(code!=='OK'||!result?.routes?.[0]){s.lastError='復帰経路取得失敗';e('rpp-nav-instruction').textContent='⚠ コースアウト';status('自転車用の復帰ルートを取得できません。元のコースは変更しません。',true);updateRejoinButton();return;}try{const model=C.build(detailedDirectionsPath(result.routes[0]),collect([result]));if(C.distance(model.path.at(-1),dest)>45)throw Error('復帰地点に接続できません');const line=new google.maps.Polyline({map:gmap,path:model.path,strokeColor:'#1679d1',strokeWeight:6,strokeOpacity:1,icons:routeArrows(),clickable:false,zIndex:520});state.connector={track:C.session(model),join,line};state.off=false;const r=C.update(state.connector.track,lastFix);if(r.uncertain){clearConnector();state.off=true;state.lastError='検索中に現在地が変化';e('rpp-nav-instruction').textContent='⚠ コースアウト';status('現在地が変わったため復帰ルートを再検索します。',true);}else{camera(lastFix,state.connector.track,true);paintRoute(lastFix,true);direction(r,'connector',state.original.m.total-join);status('青い線に沿って復帰｜元のコースは保持');say('recovery','recovery:'+s.calls,null,true);}}catch(err){clearConnector();state.off=true;state.lastError='復帰経路取得失敗';e('rpp-nav-instruction').textContent='⚠ コースアウト';status('復帰ルートを使用できません：'+err.message,true);}updateRejoinButton();};
   const timer=setTimeout(()=>done(null,'TIMEOUT'),20000);try{directionsService.route({origin,destination:dest,travelMode:google.maps.TravelMode.BICYCLING,avoidFerries:true,avoidTolls:true,provideRouteAlternatives:false},done);}catch(err){done(null,'ERROR');}
  }
  window.rppNavPoiContext=()=>state?{map:liveMap(),position:lastFix?.point}:null;
- window.rppNavFocusPoi=p=>{if(!state)return;follow=false;button('rpp-nav-follow',false,'追従');liveMap().panTo(p);};
- window.rppNavGPS=fix;window.rppNavGPSError=()=>{if(state){lastFix=null;hideHeadingMarkers();state.off=false;status('GPSが一時的に取得できません。',true);e('rpp-nav-instruction').textContent='GPS更新待ち';e('rpp-nav-eta').textContent='—:—';e('rpp-nav-rejoin').disabled=true;}};
+ window.rppNavFocusPoi=p=>{if(!state)return;pauseFollow(true);liveMap().panTo(p);};
+ window.rppNavGPS=fix;window.rppNavGPSError=()=>{if(state){lastFix=null;hideHeadingMarkers();(state.connector?.track||state.original).offCount=0;status('GPSが一時的に取得できません。',true);e('rpp-nav-instruction').textContent='GPS更新待ち';e('rpp-nav-eta').textContent='—:—';updateRejoinButton();}};
  e('rpp-nav-open').onclick=start;e('rpp-nav-stop').onclick=()=>stop('ナビゲーションを終了しました');e('rpp-nav-voice').onclick=()=>{voice=!voice;button('rpp-nav-voice',voice,'音声');if(!voice)try{speechSynthesis.cancel()}catch(_){}};
- e('rpp-nav-follow').onclick=()=>{follow=!follow;button('rpp-nav-follow',follow,'追従');if(follow&&lastFix&&state)camera(lastFix,state.connector?.track||state.original,!state.off);};
+ e('rpp-nav-follow').onclick=()=>{if(follow)pauseFollow(false);else resumeFollow();};e('rpp-nav-recenter').onclick=resumeFollow;
+ e('rpp-nav-voice-language').onclick=()=>{voiceLang=voiceLang==='ja-JP'?'en-US':'ja-JP';try{localStorage.setItem('rpp_nav_voice_language',voiceLang)}catch(_){}voiceLanguageButton();lastSpoken='';lastSpeakAt=0;try{speechSynthesis.cancel()}catch(_){}say('language','language',null,true);lastSpoken='';lastSpeakAt=0;};
  e('rpp-nav-bird').onclick=()=>setBird(!bird);e('rpp-nav-orientation').onclick=()=>setOrientation(!headUp);
- e('rpp-nav-overview').onclick=()=>{if(!state)return;follow=false;button('rpp-nav-follow',false,'追従');const target=liveMap();try{const bounds=new google.maps.LatLngBounds();state.original.m.path.forEach(p=>bounds.extend(p));target.fitBounds(bounds,{top:155,right:30,bottom:55,left:30});}catch(_){}};
+ e('rpp-nav-overview').onclick=()=>{if(!state)return;pauseFollow(true);const target=liveMap();try{const bounds=new google.maps.LatLngBounds();state.original.m.path.forEach(p=>bounds.extend(p));target.fitBounds(bounds,{top:155,right:30,bottom:55,left:30});}catch(_){}};
  e('rpp-nav-timebase').onclick=()=>{if(state&&lastFix){timeBase(state.timeMode==='now'&&state.plan?'saved':'now',lastFix);}};
  e('rpp-nav-live-auto').onclick=()=>e('rpp-nav-resume-now').click();
  e('rpp-nav-resume-now').onclick=()=>{if(!state||!lastFix||Date.now()-lastFix.time>25000)return;const q=candidateList(lastFix);if(q){applyResume(q,lastFix,true);paintRoute(lastFix,true);if(q.distance<=Math.max(45,lastFix.accuracy*1.6))direction({remaining:state.original.m.total-state.original.progress,next:null},'original');else status('現在地からコースへの復帰地点を確認してください。',true);}};
  e('rpp-nav-candidate-apply').onclick=()=>{if(!state||!lastFix)return;const selected=state.candidates[Number(e('rpp-nav-candidate').value)];if(selected){const q={...selected,distance:C.distance(lastFix.point,selected.point)};if(q.distance>Math.max(65,lastFix.accuracy*1.6)){status('位置が変わりました。現在地から再開を押して再取得してください。',true);return;}applyResume(q,lastFix,true);paintRoute(lastFix,true);if(q.distance<=Math.max(45,lastFix.accuracy*1.6))direction({remaining:state.original.m.total-state.original.progress,next:null},'original');}};
  e('rpp-nav-route-light').onclick=()=>{routeLight=!routeLight;button('rpp-nav-route-light',routeLight,'日照');if(lastFix)paintRoute(lastFix,true);};
  e('rpp-nav-compact').onclick=()=>compact(panel.dataset.compact!=='true');e('rpp-nav-settings').onclick=()=>{const details=e('rpp-nav-settings-panel');details.hidden=!details.hidden;e('rpp-nav-settings').setAttribute('aria-expanded',String(!details.hidden));};
- e('rpp-nav-auto').onclick=()=>{auto=!auto;button('rpp-nav-auto',auto,'自動リルート');if(auto&&state?.off)rejoin();};e('rpp-nav-rejoin').onclick=rejoin;
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state)lockScreen();});window.addEventListener('pagehide',()=>{if(state)stop();});
+ e('rpp-nav-auto').onclick=()=>{auto=!auto;button('rpp-nav-auto',auto,'自動リルート');if(state){updateRejoinButton();if(auto&&state.off)rejoin();}};e('rpp-nav-rejoin').onclick=rejoin;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state){lockScreen();if(!freshFix())requestFreshFix();}});window.addEventListener('pagehide',()=>{if(state)stop();});
 })();
 </script>
 
